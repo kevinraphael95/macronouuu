@@ -391,7 +391,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       .filter((c) => c.name && !/^Q\d+$/.test(c.name));
   }
 
-  const QUEUE_SIZE = 15;               // dirigeants gardés d'avance
+  const QUEUE_SIZE = 40;               // dirigeants gardés d'avance
   const pending = new Set();           // pays en cours de chargement
   const isFree = (d) => !res[d.n] && !(cur && cur.n === d.n) && !wikiQueue.some((x) => x.n === d.n);
   const rand = (a) => a[Math.floor(Math.random() * a.length)];
@@ -442,7 +442,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     return wikiQueue.length ? wikiQueue.splice(i, 1)[0] : null;
   }
 
-  // Garde 15 dirigeants d'avance (4 requêtes en parallèle) et demande les premières photos
+  // Garde 40 dirigeants d'avance (4 requêtes en parallèle) et demande les premières photos
   function topUp() {
     if (refilling) return;
     refilling = true;
@@ -581,8 +581,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
     $('w').textContent = w;
     $('l').textContent = l;
-    $('wl').textContent = `Macron préféré à ${plural(w, 'dirigeant', 'dirigeants')}`;
-    $('ll').textContent = `${plural(l, 'dirigeant préféré', 'dirigeants préférés')} à Macron`;
+    $('wl').textContent = 'Macron';
+    $('ll').textContent = 'Autres dirigeants';
     $('ba').style.width = tot ? (w / tot * 100) + '%' : '50%';
     $('bb').style.width = tot ? (l / tot * 100) + '%' : '50%';
     $('pct').textContent = tot
