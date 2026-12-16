@@ -15,7 +15,7 @@
 
   <header>
     <h1>Macron <em>ou…</em> ?</h1>
-    <select id="filter" class="select" aria-label="Filtrer les adversaires">
+    <select id="filter" class="select" aria-label="Filtrer les adversaires (touche F)" title="Touche F pour changer">
       <option value="all">Tout le monde</option>
       <option value="pape">Papes</option>
       <option value="antique">Antiquité</option>
@@ -37,20 +37,10 @@
   <main class="duel" id="duel"></main>
 
   <div class="tools">
-    <button class="btn" id="skipBtn" type="button">Passer</button>
-    <button class="btn" id="undoBtn" type="button">Annuler</button>
-    <button class="btn" id="listBtn" type="button">Historique</button>
-    <button class="btn" id="resetBtn" type="button">Réinitialiser</button>
-  </div>
-
-  <div class="hint kbdhint">
-    <span><kbd>←</kbd> / <kbd>Q</kbd> / <kbd>1</kbd> carte de gauche</span>
-    <span><kbd>→</kbd> / <kbd>D</kbd> / <kbd>2</kbd> carte de droite</span>
-    <span><kbd>Espace</kbd> passer</span>
-    <span><kbd>Z</kbd> annuler</span>
-    <span><kbd>L</kbd> historique</span>
-    <span><kbd>F</kbd> changer de filtre</span>
-    <span><kbd>R</kbd> réinitialiser</span>
+    <button class="btn" id="undoBtn" type="button">Annuler <kbd>Z</kbd></button>
+    <button class="btn" id="skipBtn" type="button">Passer <kbd>Espace</kbd></button>
+    <button class="btn" id="listBtn" type="button">Historique <kbd>L</kbd></button>
+    <button class="btn quiet" id="resetBtn" type="button">Réinitialiser <kbd>R</kbd></button>
   </div>
 
   <section class="history" id="history">
@@ -59,7 +49,7 @@
   </section>
 
   <footer class="foot">
-    Photos et pages : <a href="https://fr.wikipedia.org" target="_blank" rel="noopener noreferrer">Wikipédia</a> / Wikimedia Commons (licences libres, voir la page de chaque image)
+    Photos et textes : <a href="https://fr.wikipedia.org" target="_blank" rel="noopener noreferrer">Wikipédia</a> / Wikimedia Commons
   </footer>
 
 </div>
