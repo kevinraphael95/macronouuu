@@ -32,10 +32,10 @@ h1 em{font-style:normal;color:var(--a)}
 .score{background:var(--card);border:1px solid var(--line);border-radius:.8rem;box-shadow:var(--shadow);padding:.6rem 1rem;display:grid;gap:.4rem}
 .score-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .sc{display:flex;align-items:baseline;gap:.6rem;min-width:0}
-.sc.r{flex-direction:row-reverse;text-align:right}
+.sc.mac{flex-direction:row-reverse;text-align:right}
 .num{font-size:1.8rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.sc.l .num{color:var(--a)}
-.sc.r .num{color:var(--b)}
+.sc.mac .num{color:var(--a)}
+.sc.opp .num{color:var(--b)}
 .lab{font-size:.85rem;color:var(--mut)}
 .bar{height:.5rem;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
 .bar i{display:block;height:100%;transition:width .35s ease}
