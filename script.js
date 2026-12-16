@@ -330,8 +330,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
     const info = document.createElement('div'); info.className = 'info';
     const name = document.createElement('div'); name.className = 'name'; name.textContent = d.n;
-    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} - ${d.f}`;
-    const when = document.createElement('div'); when.className = 'when'; when.textContent = d.t;
+    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} - ${d.f} (${d.t})`;
     const an = document.createElement('div'); an.className = 'anec';
     const src = document.createElement('div'); src.className = 'src';
     const key = document.createElement('div'); key.className = 'key kbdhint';
@@ -339,8 +338,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       if (i) key.append(' ');
       const kb = document.createElement('kbd'); kb.textContent = k; key.append(kb);
     });
-    if (d.macron) info.append(name, where, when, src, key);
-    else info.append(name, where, when, an, src, key);
+    if (d.macron) info.append(name, where, src, key);
+    else info.append(name, where, an, src, key);
     c.append(photo, info);
     c.addEventListener('click', () => choose(side));
     c.addEventListener('keydown', (e) => {
