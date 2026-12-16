@@ -66,6 +66,8 @@ h1 em{font-style:normal;color:var(--a)}
 .card .when{color:var(--mut);font-size:.88rem}
 .card .anec{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut);text-align:left;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .card .anec:empty{display:none}
+.card .anec.heart{border-top:0;text-align:center;font-size:2.2rem;line-height:1.1;margin-top:.2rem;padding-top:0;display:block}
+.card .anec.heart::before{content:none}
 .card .anec:not(:empty)::before{content:"À savoir";display:block;margin-bottom:.15rem;font-weight:700;color:var(--ink)}
 .card .key{margin-top:.5rem}
 .card .src{min-height:1.1rem;font-size:.75rem;color:var(--mut)}
