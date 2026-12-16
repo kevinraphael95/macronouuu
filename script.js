@@ -218,7 +218,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   // ============================================================
   // Pour chaque dirigeant on cherche son article sur Wikipédia (nom + fonction + pays)
   // et on prend l'image principale de l'article. Résultat gardé en cache dans le navigateur.
-  const IMG_KEY = 'macron-duel:img:v3';
+  const IMG_KEY = 'macron-duel:img:v4';
   let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page]  |  0 (page introuvable)
   try { imgStore = JSON.parse(localStorage.getItem(IMG_KEY) || '{}') || {}; } catch (e) { imgStore = {}; }
   const imgMem = new Map(); // nom -> Promise
@@ -227,7 +227,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   async function fetchPhoto(d) {
     const exact = d.q && d.q[0] === '=';
     const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500'
-      + '&exintro=1&explaintext=1&exsentences=2&redirects=1&format=json&formatversion=2&origin=*'
+      + '&exintro=1&explaintext=1&exsentences=5&redirects=1&format=json&formatversion=2&origin=*'
       + (exact
         ? '&titles=' + encodeURIComponent(d.q.slice(1))
         : '&generator=search&gsrnamespace=0&gsrlimit=1&gsrsearch=' + encodeURIComponent(d.q || `${d.n} ${d.f} ${d.p}`));
@@ -491,6 +491,22 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   const initials = (name) => name.replace(/\(.*?\)/g, '').split(/[\s-]+/)
     .filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join('') || name[0];
 
+  // Garde les phrases qui suivent la définition (« X est un homme d'État… ») :
+  // elles racontent en général un fait marquant ou ce qu'il a fait.
+  function keyFacts(text) {
+    if (!text) return '';
+    const raw = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ«"])/);
+    const sents = [];
+    raw.forEach((p) => {
+      const last = sents[sents.length - 1];
+      if (last && (last.length < 30 || /\b(av|apr|J\.-C|St|Mme?|Dr|env|vol|éd)\.$/.test(last))) sents[sents.length - 1] += ' ' + p;
+      else sents.push(p);
+    });
+    let out = (sents.length > 1 ? sents.slice(1, 3) : sents).join(' ');
+    if (out.length > 280) out = out.slice(0, 280).replace(/\s+\S*$/, '') + '…';
+    return out;
+  }
+
   function cardEl(d, side, keys) {
     const c = document.createElement('div');
     c.className = 'card' + (d.macron ? ' is-macron' : '');
@@ -527,7 +543,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     // Photo et présentation arrivent quand elles arrivent
     getPhoto(d).then((found) => {
       if (!found || !c.isConnected) return;
-      if (found.extract) an.textContent = found.extract;
+      if (found.extract) an.textContent = keyFacts(found.extract);
       const a = document.createElement('a');
       a.href = 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(found.title.replace(/ /g, '_'));
       a.target = '_blank';
