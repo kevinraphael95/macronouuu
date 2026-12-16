@@ -64,8 +64,9 @@ h1 em{font-style:normal;color:var(--a)}
 .card .name{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .card .where{font-size:1.02rem}
 .card .when{color:var(--mut);font-size:.88rem}
-.card .anec{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut);text-align:left;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.card .anec{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut);text-align:left;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .card .anec:empty{display:none}
+.card .anec:not(:empty)::before{content:"À savoir";display:block;margin-bottom:.15rem;font-weight:700;color:var(--ink)}
 .card .key{margin-top:.5rem}
 .card .src{min-height:1.1rem;font-size:.75rem;color:var(--mut)}
 .card .src a{color:inherit;text-underline-offset:2px}
