@@ -6,7 +6,8 @@
    Macron est face à un dirigeant tiré au hasard (n'importe quel pays,
    n'importe quelle époque, ou un pape). On choisit, deux compteurs
    montent : « Macron préféré à X dirigeants » / « Y dirigeants préférés
-   à Macron ». Chaque adversaire n'apparaît qu'une fois.
+   à Macron ». Chaque adversaire n'apparaît qu'une fois, sauf si on le
+   passe et qu'il ne reste plus que des adversaires passés.
 
    ORGANISATION DU FICHIER
    -----------------------
@@ -44,7 +45,7 @@ Qin Shi Huang|Chine|Premier empereur de Chine|221–210 av. J.-C.|-221|c
 Vercingétorix|Gaule|Chef gaulois|siège d'Alésia, 52 av. J.-C.|-52|c
 Cléopâtre VII|Égypte|Reine d'Égypte|51–30 av. J.-C.|-51|c
 Jules César|Rome|Dictateur romain|49–44 av. J.-C.|-49|c
-Auguste|Rome|Empereur romain|27 av. J.-C.–14|-27|c
+Auguste|Rome|Empereur romain|27 av. J.-C.–14|-27|c|Auguste empereur romain
 Néron|Rome|Empereur romain|54–68|54|c
 Marc Aurèle|Rome|Empereur romain|161–180|161|c
 Constantin Ier|Rome|Empereur romain|306–337|306|c
@@ -103,7 +104,7 @@ Victoria|Royaume-Uni|Reine|1837–1901|1837|c
 Pie IX|Rome|Pape|1846–1878|1846|p
 Napoléon III|France|Président puis empereur|1848–1870|1848|c
 Abraham Lincoln|États-Unis|Président|1861–1865|1861|c
-Meiji|Japon|Empereur du Japon|1867–1912|1867|c
+Meiji|Japon|Empereur du Japon|1867–1912|1867|c|Mutsuhito empereur Meiji
 Adolphe Thiers|France|Chef de l'État|1871–1873|1871|c
 Otto von Bismarck|Allemagne|Chancelier|1871–1890|1871|c
 Léon XIII|Rome|Pape|1878–1903|1878|p
@@ -153,7 +154,7 @@ Boris Eltsine|Russie|Président|1991–1999|1991|c
 Nelson Mandela|Afrique du Sud|Président|1994–1999|1994|c
 Jacques Chirac|France|Président|1995–2007|1995|c
 Tony Blair|Royaume-Uni|Premier ministre|1997–2007|1997|c
-Vladimir Poutine|Russie|Président|depuis 2000|2000|c
+Vladimir Poutine|Russie|Président|2000–2008 et depuis 2012|2000|c
 Lula|Brésil|Président|2003–2010 et depuis 2023|2003|c
 Angela Merkel|Allemagne|Chancelière|2005–2021|2005|c
 Benoît XVI|Rome|Pape|2005–2013|2005|p
@@ -204,6 +205,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   let cur = null;          // l'adversaire affiché
   let macronLeft = true;   // Macron est-il à gauche ?
   let queue = [];          // prochains adversaires, dont la photo est déjà demandée
+  const skipped = new Set(); // adversaires passés, écartés tant qu'il en reste d'autres
 
   // ============================================================
   // 3. PHOTOS (API de Wikipédia)
@@ -282,8 +284,11 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   }
 
   function pick() {
-    const avail = available();
+    let avail = available();
     if (!avail.length) { cur = null; queue = []; return; }
+    // On écarte les adversaires passés tant qu'il en reste d'autres
+    const fresh = avail.filter((d) => !skipped.has(d.n));
+    if (fresh.length) avail = fresh; else skipped.clear();
     const prev = cur;
     queue = queue.filter((d) => avail.includes(d) && d !== prev);
     if (queue.length) {
@@ -306,6 +311,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     const c = document.createElement('div');
     c.className = 'card' + (d.macron ? ' is-macron' : '');
     c.setAttribute('role', 'button');
+    c.setAttribute('tabindex', '0');
     c.setAttribute('aria-label', `Choisir ${d.n}`);
 
     // Photo (pastille d'initiales en attendant)
@@ -329,6 +335,9 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     info.append(name, role, where, src, key);
     c.append(photo, info);
     c.addEventListener('click', () => choose(side));
+    c.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); choose(side); }
+    });
 
     // La photo arrive quand elle arrive
     getPhoto(d).then((found) => {
@@ -349,6 +358,11 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
         a.textContent = `Wikipédia : ${found.title}`;
         a.addEventListener('click', (e) => e.stopPropagation());
         src.appendChild(a);
+      };
+      img.onerror = () => {
+        // URL cassée : on l'oublie pour réessayer une prochaine fois
+        delete imgStore[d.n]; imgMem.delete(d.n);
+        try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
       };
       img.src = found.src;
     });
@@ -439,6 +453,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
   function skip() {
     if (!cur) return;
+    skipped.add(cur.n);
     pick();
     renderDuel();
   }
@@ -460,6 +475,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     if (!confirm('Tout remettre à zéro ?')) return;
     res = {}; hist = [];
     cur = null; queue = [];
+    skipped.clear();
     save();
     pick();
     render();
