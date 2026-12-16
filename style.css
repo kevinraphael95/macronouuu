@@ -64,11 +64,10 @@ h1 em{font-style:normal;color:var(--a)}
 .card .name{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .card .where{font-size:1.02rem}
 .card .when{color:var(--mut);font-size:.88rem}
-.card .anec{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut);text-align:left;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.card .anec:empty{display:none}
-.card .anec.heart{border-top:0;text-align:center;font-size:2.2rem;line-height:1.1;margin-top:.2rem;padding-top:0;display:block}
-.card .anec.heart::before{content:none}
+.card .anec{height:9.5rem;margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--ink);text-align:left;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .card .anec:not(:empty)::before{content:"À savoir";display:block;margin-bottom:.15rem;font-weight:700;color:var(--ink)}
+.card .anec.heart{display:flex;align-items:center;justify-content:center;font-size:4.5rem;line-height:1;text-align:center;padding-top:.6rem}
+.card .anec.heart::before{content:none}
 .card .key{margin-top:.5rem}
 .card .src{min-height:1.1rem;font-size:.75rem;color:var(--mut)}
 .card .src a{color:inherit;text-underline-offset:2px}
@@ -111,6 +110,8 @@ kbd{display:inline-block;min-width:2rem;padding:.2rem .55rem;border:1px solid va
   .lab{font-size:1.05rem}
   .btn kbd{display:none}
   .card .key{display:none}
+  .card .anec{height:8.5rem}
+  .card .anec.heart{font-size:3.5rem}
 }
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
