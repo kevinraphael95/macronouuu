@@ -24,7 +24,8 @@
    Ajoute une ligne dans RAW :
      nom | pays | fonction | période | année de début | c (chef) ou p (pape)
    Si la mauvaise photo apparaît, ajoute un 7e champ : le texte à chercher
-   sur Wikipédia (ex. « François pape Jorge Bergoglio »).
+   sur Wikipédia (ex. « François pape Jorge Bergoglio »), ou, avec un « = »
+   devant, le titre exact de la page (ex. « =Élisabeth Ire (reine d'Angleterre) »).
    ================================================================ */
 
 (() => {
@@ -45,17 +46,17 @@ Qin Shi Huang|Chine|Premier empereur de Chine|221–210 av. J.-C.|-221|c
 Vercingétorix|Gaule|Chef gaulois|siège d'Alésia, 52 av. J.-C.|-52|c
 Cléopâtre VII|Égypte|Reine d'Égypte|51–30 av. J.-C.|-51|c
 Jules César|Rome|Dictateur romain|49–44 av. J.-C.|-49|c
-Auguste|Rome|Empereur romain|27 av. J.-C.–14|-27|c|Auguste empereur romain
+Auguste|Rome|Empereur romain|27 av. J.-C.–14|-27|c|=Auguste
 Néron|Rome|Empereur romain|54–68|54|c
 Marc Aurèle|Rome|Empereur romain|161–180|161|c
 Constantin Ier|Rome|Empereur romain|306–337|306|c
 Attila|Huns|Roi des Huns|434–453|434|c
-Léon Ier le Grand|Rome|Pape|440–461|440|p
+Léon Ier le Grand|Rome|Pape|440–461|440|p|=Léon Ier (pape)
 Justinien Ier|Byzance|Empereur byzantin|527–565|527|c
-Grégoire Ier|Rome|Pape|590–604|590|p
+Grégoire Ier|Rome|Pape|590–604|590|p|=Grégoire Ier (pape)
 Haroun al-Rachid|Califat abbasside|Calife|786–809|786|c
 Charlemagne|Francs|Roi des Francs, empereur|768–814|768|c
-Léon III|Rome|Pape|795–816|795|p
+Léon III|Rome|Pape|795–816|795|p|=Léon III (pape)
 Alfred le Grand|Wessex|Roi du Wessex|871–899|871|c
 Otton Ier|Saint-Empire|Empereur romain germanique|962–973|962|c
 Hugues Capet|France|Roi des Francs|987–996|987|c
@@ -71,12 +72,12 @@ Saint Louis|France|Roi de France|1226–1270|1226|c|Louis IX roi de France Saint
 Kubilai Khan|Empire mongol|Grand khan|1260–1294|1260|c
 Philippe le Bel|France|Roi de France|1285–1314|1285|c
 Boniface VIII|Rome|Pape|1294–1303|1294|p
-Clément V|Avignon|Pape|1305–1314|1305|p
+Clément V|Avignon|Pape|1305–1314|1305|p|=Clément V
 Mansa Moussa|Mali|Empereur du Mali|vers 1312–1337|1312|c
 Tamerlan|Asie centrale|Émir|1370–1405|1370|c
 Mehmed II|Empire ottoman|Sultan|1451–1481|1451|c
 Ivan III|Russie|Grand-prince de Moscou|1462–1505|1462|c
-Isabelle Ire|Castille|Reine de Castille|1474–1504|1474|c
+Isabelle Ire|Castille|Reine de Castille|1474–1504|1474|c|=Isabelle la Catholique
 Alexandre VI|Rome|Pape|1492–1503|1492|p
 Jules II|Rome|Pape|1503–1513|1503|p
 Henri VIII|Angleterre|Roi d'Angleterre|1509–1547|1509|c
@@ -84,8 +85,8 @@ Léon X|Rome|Pape|1513–1521|1513|p
 François Ier|France|Roi de France|1515–1547|1515|c
 Charles Quint|Saint-Empire|Empereur|1519–1556|1519|c
 Soliman le Magnifique|Empire ottoman|Sultan|1520–1566|1520|c
-Akbar|Empire moghol|Empereur moghol|1556–1605|1556|c
-Élisabeth Ire|Angleterre|Reine d'Angleterre|1558–1603|1558|c
+Akbar|Empire moghol|Empereur moghol|1556–1605|1556|c|=Akbar
+Élisabeth Ire|Angleterre|Reine d'Angleterre|1558–1603|1558|c|=Élisabeth Ire (reine d'Angleterre)
 Henri IV|France|Roi de France|1589–1610|1589|c
 Tokugawa Ieyasu|Japon|Shogun|1603–1605|1603|c
 Louis XIV|France|Roi de France|1643–1715|1643|c
@@ -100,11 +101,11 @@ Toussaint Louverture|Saint-Domingue|Chef de la colonie|vers 1797–1802|1797|c
 Pie VII|Rome|Pape|1800–1823|1800|p
 Napoléon Ier|France|Empereur des Français|1804–1814|1804|c
 Simón Bolívar|Grande Colombie|Président|1819–1830|1819|c
-Victoria|Royaume-Uni|Reine|1837–1901|1837|c
+Victoria|Royaume-Uni|Reine|1837–1901|1837|c|=Victoria (reine du Royaume-Uni)
 Pie IX|Rome|Pape|1846–1878|1846|p
 Napoléon III|France|Président puis empereur|1848–1870|1848|c
 Abraham Lincoln|États-Unis|Président|1861–1865|1861|c
-Meiji|Japon|Empereur du Japon|1867–1912|1867|c|Mutsuhito empereur Meiji
+Meiji|Japon|Empereur du Japon|1867–1912|1867|c|=Mutsuhito
 Adolphe Thiers|France|Chef de l'État|1871–1873|1871|c
 Otto von Bismarck|Allemagne|Chancelier|1871–1890|1871|c
 Léon XIII|Rome|Pape|1878–1903|1878|p
@@ -122,7 +123,7 @@ Francisco Franco|Espagne|Chef de l'État|1939–1975|1939|c
 Pie XII|Rome|Pape|1939–1958|1939|p
 Winston Churchill|Royaume-Uni|Premier ministre|1940–1945 et 1951–1955|1940|c
 Hô Chi Minh|Viêt Nam|Président|1945–1969|1945|c
-Tito|Yougoslavie|Dirigeant de la Yougoslavie|1945–1980|1945|c
+Tito|Yougoslavie|Dirigeant de la Yougoslavie|1945–1980|1945|c|=Josip Broz Tito
 Jawaharlal Nehru|Inde|Premier ministre|1947–1964|1947|c
 David Ben Gourion|Israël|Premier ministre|1948–1954 et 1955–1963|1948|c
 Kim Il-sung|Corée du Nord|Dirigeant|1948–1994|1948|c
@@ -155,7 +156,7 @@ Nelson Mandela|Afrique du Sud|Président|1994–1999|1994|c
 Jacques Chirac|France|Président|1995–2007|1995|c
 Tony Blair|Royaume-Uni|Premier ministre|1997–2007|1997|c
 Vladimir Poutine|Russie|Président|2000–2008 et depuis 2012|2000|c
-Lula|Brésil|Président|2003–2010 et depuis 2023|2003|c
+Lula|Brésil|Président|2003–2010 et depuis 2023|2003|c|=Luiz Inácio Lula da Silva
 Angela Merkel|Allemagne|Chancelière|2005–2021|2005|c
 Benoît XVI|Rome|Pape|2005–2013|2005|p
 Shinzo Abe|Japon|Premier ministre|2006–2007 et 2012–2020|2006|c
@@ -180,7 +181,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
   const MACRON = {
     n: 'Emmanuel Macron', p: 'France', f: 'Président de la République', t: 'depuis 2017',
-    y: 2017, k: 'c', macron: true, q: 'Emmanuel Macron président de la République'
+    y: 2017, k: 'c', macron: true, q: '=Emmanuel Macron'
   };
 
   // ============================================================
@@ -203,7 +204,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   };
 
   let cur = null;          // l'adversaire affiché
-  let macronLeft = true;   // Macron est-il à gauche ?
+  let macronLeft = false;  // Macron est toujours à droite
   let queue = [];          // prochains adversaires, dont la photo est déjà demandée
   const skipped = new Set(); // adversaires passés, écartés tant qu'il en reste d'autres
 
@@ -212,17 +213,19 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   // ============================================================
   // Pour chaque dirigeant on cherche son article sur Wikipédia (nom + fonction + pays)
   // et on prend l'image principale de l'article. Résultat gardé en cache dans le navigateur.
-  const IMG_KEY = 'macron-duel:img:v2';
+  const IMG_KEY = 'macron-duel:img:v3';
   let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page]  |  0 (page introuvable)
   try { imgStore = JSON.parse(localStorage.getItem(IMG_KEY) || '{}') || {}; } catch (e) { imgStore = {}; }
   const imgMem = new Map(); // nom -> Promise
 
-  // Renvoie { src, title }, ou null (pas de photo), ou undefined (erreur réseau : on réessaiera)
+  // Renvoie { src (ou 0), title, extract }, ou null (page introuvable), ou undefined (erreur réseau)
   async function fetchPhoto(d) {
-    const q = d.q || `${d.n} ${d.f} ${d.p}`;
-    const url = 'https://fr.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrlimit=1'
-      + '&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&formatversion=2&origin=*'
-      + '&gsrsearch=' + encodeURIComponent(q);
+    const exact = d.q && d.q[0] === '=';
+    const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500'
+      + '&exintro=1&explaintext=1&exsentences=2&redirects=1&format=json&formatversion=2&origin=*'
+      + (exact
+        ? '&titles=' + encodeURIComponent(d.q.slice(1))
+        : '&generator=search&gsrnamespace=0&gsrlimit=1&gsrsearch=' + encodeURIComponent(d.q || `${d.n} ${d.f} ${d.p}`));
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     try {
@@ -230,8 +233,11 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       if (!r.ok) return undefined;
       const j = await r.json();
       const pg = j.query && j.query.pages && j.query.pages[0];
-      if (!pg || !pg.thumbnail) return null;
-      return { src: pg.thumbnail.source, title: pg.title };
+      if (!pg || pg.missing) {
+        // page exacte introuvable : on retente par une recherche sur le nom
+        return exact ? fetchPhoto({ ...d, q: d.q.slice(1) }) : null;
+      }
+      return { src: pg.thumbnail ? pg.thumbnail.source : 0, title: pg.title, extract: pg.extract || '' };
     } catch (e) {
       return undefined;
     } finally {
@@ -244,11 +250,11 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     let p;
     const c = imgStore[d.n];
     if (c !== undefined) {
-      p = Promise.resolve(c ? { src: c[0], title: c[1] } : null);
+      p = Promise.resolve(c ? { src: c[0], title: c[1], extract: c[2] || '' } : null);
     } else {
       p = fetchPhoto(d).then((r) => {
         if (r === undefined) { imgMem.delete(d.n); return null; } // erreur : pas de cache
-        imgStore[d.n] = r ? [r.src, r.title] : 0;
+        imgStore[d.n] = r ? [r.src, r.title, r.extract] : 0;
         try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
         return r;
       });
@@ -297,7 +303,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       const pool = avail.length > 1 ? avail.filter((d) => d !== prev) : avail;
       cur = pool[Math.floor(Math.random() * pool.length)];
     }
-    macronLeft = Math.random() < 0.5; // côté aléatoire : pas de biais gauche/droite
+    macronLeft = false; // Macron reste toujours à droite
     refillQueue(avail);
   }
 
@@ -324,24 +330,35 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
     const info = document.createElement('div'); info.className = 'info';
     const name = document.createElement('div'); name.className = 'name'; name.textContent = d.n;
-    const role = document.createElement('div'); role.className = 'role'; role.textContent = d.f;
-    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} · ${d.t}`;
+    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} - ${d.f}`;
+    const when = document.createElement('div'); when.className = 'when'; when.textContent = d.t;
+    const an = document.createElement('div'); an.className = 'anec';
     const src = document.createElement('div'); src.className = 'src';
     const key = document.createElement('div'); key.className = 'key kbdhint';
     keys.forEach((k, i) => {
       if (i) key.append(' ');
       const kb = document.createElement('kbd'); kb.textContent = k; key.append(kb);
     });
-    info.append(name, role, where, src, key);
+    if (d.macron) info.append(name, where, when, src, key);
+    else info.append(name, where, when, an, src, key);
     c.append(photo, info);
     c.addEventListener('click', () => choose(side));
     c.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); choose(side); }
     });
 
-    // La photo arrive quand elle arrive
+    // Photo et présentation arrivent quand elles arrivent
     getPhoto(d).then((found) => {
       if (!found || !c.isConnected) return;
+      if (found.extract) an.textContent = found.extract;
+      const a = document.createElement('a');
+      a.href = 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(found.title.replace(/ /g, '_'));
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = `Wikipédia : ${found.title}`;
+      a.addEventListener('click', (e) => e.stopPropagation());
+      src.appendChild(a);
+      if (!found.src) return;
       const img = new Image();
       img.alt = d.n;
       img.decoding = 'async';
@@ -350,17 +367,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
         ph.remove();
         img.classList.add('on');
         photo.appendChild(img);
-        // Lien vers la page Wikipédia (sans déclencher le choix de la carte)
-        const a = document.createElement('a');
-        a.href = 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(found.title.replace(/ /g, '_'));
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = `Wikipédia : ${found.title}`;
-        a.addEventListener('click', (e) => e.stopPropagation());
-        src.appendChild(a);
       };
       img.onerror = () => {
-        // URL cassée : on l'oublie pour réessayer une prochaine fois
         delete imgStore[d.n]; imgMem.delete(d.n);
         try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
       };
@@ -463,7 +471,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     const n = hist.pop();
     delete res[n];
     cur = D.find((d) => d.n === n) || null;
-    macronLeft = Math.random() < 0.5;
+    macronLeft = false;
     queue = [];
     save();
     if (cur) refillQueue(available());
