@@ -391,55 +391,85 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       .filter((c) => c.name && !/^Q\d+$/.test(c.name));
   }
 
+  const QUEUE_SIZE = 15;               // dirigeants gardés d'avance
+  const pending = new Set();           // pays en cours de chargement
   const isFree = (d) => !res[d.n] && !(cur && cur.n === d.n) && !wikiQueue.some((x) => x.n === d.n);
+  const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
-  // Ajoute quelques dirigeants à la file : soit un pape (1 fois sur 7), soit un pays tiré au hasard
-  async function loadBatch() {
-    let list = [];
-    if (Math.random() < 0.15) {
-      if (!popeList) { const rows = await sparql(POPE_Q); popeList = rows ? parseRows(rows, 'Rome') : []; }
-      list = popeList;
-    } else {
+  // Ajoute UN dirigeant à la file, d'un pays qui n'y est pas déjà (variété maximale)
+  async function loadOne() {
+    const used = new Set(wikiQueue.map((x) => x.p));
+    pending.forEach((p) => used.add(p));
+    if (cur) used.add(cur.p);
+    let d = null;
+
+    if (Math.random() < 0.15 && !used.has('Rome')) { // un pape
+      pending.add('Rome');
+      try {
+        if (!popeList) { const rows = await sparql(POPE_Q); popeList = rows ? parseRows(rows, 'Rome') : []; }
+        const free = popeList.filter(isFree);
+        if (free.length) d = rand(free);
+      } finally { pending.delete('Rome'); }
+    }
+
+    if (!d) {
       if (!countries) countries = await getCountries();
       if (!countries || !countries.length) return 0;
-      for (let i = 0; i < 3 && !list.some(isFree); i++) {
-        const c = countries[Math.floor(Math.random() * countries.length)];
-        if (!countryCache.has(c.id)) {
-          const rows = await sparql(countryQuery(c.id));
-          countryCache.set(c.id, rows ? parseRows(rows, c.name) : []);
-        }
-        list = countryCache.get(c.id);
+      for (let i = 0; i < 5 && !d; i++) {
+        const others = countries.filter((c) => !used.has(c.name) && !pending.has(c.name));
+        const c = rand(others.length ? others : countries);
+        pending.add(c.name);
+        try {
+          if (!countryCache.has(c.id)) {
+            const rows = await sparql(countryQuery(c.id));
+            countryCache.set(c.id, rows ? parseRows(rows, c.name) : []);
+          }
+          const free = countryCache.get(c.id).filter(isFree);
+          if (free.length) d = rand(free);
+        } finally { pending.delete(c.name); }
+        used.add(c.name); // ce pays n'a rien donné : on en essaie un autre
       }
     }
-    const batch = shuffle(list.filter(isFree)).slice(0, 4);
-    wikiQueue.push(...batch);
-    return batch.length;
+    if (d && isFree(d)) { wikiQueue.push(d); return 1; }
+    return 0;
   }
 
-  const takeFromQueue = () => {
-    while (wikiQueue.length) { const d = wikiQueue.shift(); if (!res[d.n]) return d; }
-    return null;
-  };
+  // Prend le prochain de la file, jamais du même pays que le précédent
+  function takeFromQueue(lastCountry) {
+    wikiQueue = wikiQueue.filter((d) => !res[d.n]);
+    let i = wikiQueue.findIndex((d) => d.p !== lastCountry);
+    if (i < 0) i = 0;
+    return wikiQueue.length ? wikiQueue.splice(i, 1)[0] : null;
+  }
 
-  // Garde quelques dirigeants d'avance et demande leurs photos
+  // Garde 15 dirigeants d'avance (4 requêtes en parallèle) et demande les premières photos
   function topUp() {
     if (refilling) return;
     refilling = true;
     (async () => {
       try {
-        for (let i = 0; i < 4 && wikiQueue.length < 4; i++) await loadBatch();
-        wikiQueue.slice(0, 2).forEach(getPhoto);
+        let fails = 0;
+        while (wikiQueue.length < QUEUE_SIZE && fails < 6) {
+          const need = Math.min(4, QUEUE_SIZE - wikiQueue.length);
+          const got = await Promise.all(Array.from({ length: need }, loadOne));
+          if (!got.some(Boolean)) fails++;
+          wikiQueue.slice(0, 4).forEach(getPhoto);
+        }
       } finally { refilling = false; }
     })();
   }
 
   async function pickWiki() {
     const token = ++wikiToken;
+    const lastCountry = cur && cur.p;
     cur = null;
-    let d = takeFromQueue();
+    let d = takeFromQueue(lastCountry);
     if (!d) {
       loading = true; renderDuel();
-      for (let i = 0; i < 4 && !d && token === wikiToken; i++) { await loadBatch(); d = takeFromQueue(); }
+      for (let i = 0; i < 3 && !d && token === wikiToken; i++) {
+        await Promise.all([loadOne(), loadOne(), loadOne()]);
+        d = takeFromQueue(lastCountry);
+      }
       if (!d) { // Wikidata ne répond pas : on se rabat sur la liste choisie
         const pool = D.filter((x) => !res[x.n]);
         d = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
@@ -451,6 +481,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     macronLeft = false;
     if (cur) wikiSeen.set(cur.n, cur);
     render();
+    wikiQueue.slice(0, 4).forEach(getPhoto);
     topUp();
   }
 
