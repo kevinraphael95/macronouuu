@@ -62,8 +62,10 @@ h1 em{font-style:normal;color:var(--a)}
 
 .info{padding:1rem 1.25rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
 .card .name{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
-.card .role{font-size:1.02rem}
-.card .where{color:var(--mut);font-size:.93rem}
+.card .where{font-size:1.02rem}
+.card .when{color:var(--mut);font-size:.88rem}
+.card .anec{margin-top:.4rem;padding-top:.6rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--mut);text-align:left;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.card .anec:empty{display:none}
 .card .key{margin-top:.5rem}
 .card .src{min-height:1.1rem;font-size:.75rem;color:var(--mut)}
 .card .src a{color:inherit;text-underline-offset:2px}
