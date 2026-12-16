@@ -3,8 +3,8 @@
    ================================================================
    LE JEU
    ------
-   Macron est face à un dirigeant tiré au hasard sur Wikipédia (chef d'État,
-   chef de gouvernement, monarque ou pape), ou dans la liste choisie ci-dessous. On choisit, deux compteurs
+   Macron est face à un dirigeant tiré au hasard via Wikidata (un pays au hasard puis un de ses
+   dirigeants, ou un pape), ou dans la liste choisie ci-dessous. On choisit, deux compteurs
    montent : « Macron préféré à X dirigeants » / « Y dirigeants préférés
    à Macron ». Chaque adversaire n'apparaît qu'une fois, sauf si on le
    passe et qu'il ne reste plus que des adversaires passés.
@@ -207,7 +207,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   let macronLeft = false;  // Macron est toujours à droite
   let queue = [];          // prochains adversaires, dont la photo est déjà demandée
   let loading = false;        // recherche d'un dirigeant sur Wikipédia en cours
-  let wikiQueue = [];         // dirigeants Wikipédia déjà récupérés d'avance
+  let wikiQueue = [];         // dirigeants déjà récupérés d'avance (mode Wikipédia)
   let wikiToken = 0;          // pour ignorer les réponses devenues inutiles
   let refilling = false;
   const wikiSeen = new Map(); // nom -> dirigeant (pour « Annuler » et l'historique)
@@ -314,25 +314,36 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     refillQueue(avail);
   }
 
-  // --- Tirage au hasard sur Wikipédia -------------------------
-  const WIKI_CATS = ["Chef d'État", 'Chef de gouvernement', 'Monarque', 'Pape'];
+  // --- Tirage au hasard : Wikidata (pays, papes) + Wikipédia ---
+  // Wikidata donne le nom, le pays, le poste et les dates ; Wikipédia donne la photo et le texte.
+  const SPARQL = 'https://query.wikidata.org/sparql?format=json&query=';
+  const HISTORIQUES = 'Q2277 Q12560 Q15180 Q7318 Q43287 Q34266 Q12544 Q11768 Q36704'
+    .split(' ').map((q) => 'wd:' + q).join(' ');
+  const POSTES = '^(president|king|queen|emperor|empress|prime minister|chancellor|sultan|shah|tsar|tsarina|monarch|regent|premier|chairman|general secretary|grand duke|doge|pharaoh|caliph|emir|khan|shogun|first consul|lord protector|governor-general|stadtholder)';
+  const EXCLUS = '(senate|assembly|parliament|court|congress|chamber|bank|university|party|committee|council|academy|society|league|federation|club|commission|deputy|vice|former|honorary)';
+  const FR_ARTICLE = '?art schema:about ?p ; schema:isPartOf <https://fr.wikipedia.org/> .';
+  const DATES = 'OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end }';
+  const LABELS = 'SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }';
 
-  async function wikiOnce(search) {
-    const url = 'https://fr.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrlimit=1&gsrsort=random'
-      + '&prop=pageimages|extracts|description&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&redirects=1'
-      + '&format=json&formatversion=2&origin=*&gsrsearch=' + encodeURIComponent(search);
+  const countryQuery = (id) => `SELECT ?p ?pLabel ?posLabel ?start ?end ?art WHERE {
+    ?pos wdt:P1001 wd:${id} .
+    ?p p:P39 ?st . ?st ps:P39 ?pos .
+    ?pos rdfs:label ?en . FILTER(LANG(?en) = "en" && REGEX(STR(?en), "${POSTES}", "i") && !REGEX(STR(?en), "${EXCLUS}", "i"))
+    ${FR_ARTICLE} ${DATES} ${LABELS} } LIMIT 200`;
+  const POPE_Q = `SELECT ?p ?pLabel ?posLabel ?start ?end ?art WHERE {
+    ?p p:P39 ?st . ?st ps:P39 ?pos . VALUES ?pos { wd:Q19546 }
+    ${FR_ARTICLE} ${DATES} ${LABELS} } LIMIT 400`;
+  const COUNTRIES_Q = `SELECT ?c ?cLabel WHERE {
+    { ?c wdt:P31 wd:Q3624078 } UNION { VALUES ?c { ${HISTORIQUES} } } ${LABELS} }`;
+
+  async function sparql(q) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
-      const r = await fetch(url, { signal: ctrl.signal });
+      const r = await fetch(SPARQL + encodeURIComponent(q), { signal: ctrl.signal });
       if (!r.ok) return null;
       const j = await r.json();
-      const pg = j.query && j.query.pages && j.query.pages[0];
-      if (!pg) return null;
-      const d = { n: pg.title, p: '', f: pg.description || '', t: '', y: 0, k: 'c', wiki: true,
-        photo: pg.thumbnail ? pg.thumbnail.source : 0, extract: pg.extract || '' };
-      imgMem.set(d.n, Promise.resolve({ src: d.photo, title: pg.title, extract: d.extract }));
-      return d;
+      return (j.results && j.results.bindings) || null;
     } catch (e) {
       return null;
     } finally {
@@ -340,43 +351,107 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     }
   }
 
-  // Un dirigeant au hasard (de préférence avec photo). Si Wikipédia ne répond pas : liste choisie.
-  async function randomLeader() {
-    for (let i = 0; i < 6; i++) {
-      const cat = WIKI_CATS[Math.floor(Math.random() * WIKI_CATS.length)];
-      const d = (await wikiOnce(`deepcat:"${cat}"`)) || (await wikiOnce(`incategory:"${cat}"`));
-      if (!d || res[d.n] || (cur && cur.n === d.n) || wikiQueue.some((x) => x.n === d.n)) continue;
-      if (!d.photo && i < 4) continue;
-      return d;
+  const shuffle = (a) => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
     }
-    const pool = D.filter((x) => !res[x.n] && x !== cur);
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    return a;
+  };
+  const yearOf = (v) => { const m = v && /^(-?\d+)-/.exec(v.value); return m ? parseInt(m[1], 10) : null; };
+  const fmtYear = (y) => (y < 0 ? `${-y} av. J.-C.` : String(y));
+
+  // Transforme les lignes Wikidata en dirigeants (un seul par personne)
+  function parseRows(rows, country) {
+    const seen = new Set(), out = [];
+    rows.forEach((b) => {
+      const id = b.p.value.split('/').pop();
+      const name = b.pLabel && b.pLabel.value;
+      if (seen.has(id) || !name || /^Q\d+$/.test(name)) return;
+      seen.add(id);
+      const y1 = yearOf(b.start), y2 = yearOf(b.end);
+      const t = y1 !== null && y2 !== null ? `${fmtYear(y1)}–${fmtYear(y2)}`
+        : y1 !== null ? `depuis ${fmtYear(y1)}` : '';
+      const pos = (b.posLabel && b.posLabel.value) || 'Dirigeant';
+      const title = decodeURIComponent(b.art.value.split('/').pop()).replace(/_/g, ' ');
+      out.push({ n: name, p: country, f: pos.charAt(0).toUpperCase() + pos.slice(1), t,
+        y: y1 === null ? 0 : y1, k: 'c', wiki: true, q: '=' + title });
+    });
+    return out;
   }
 
-  async function wikiRefill() {
+  let countries = null;      // [{ id, name }], chargé une seule fois
+  let popeList = null;       // tous les papes, chargés une seule fois
+  const countryCache = new Map(); // id -> dirigeants de ce pays
+
+  async function getCountries() {
+    const rows = await sparql(COUNTRIES_Q);
+    if (!rows) return null;
+    return rows.map((b) => ({ id: b.c.value.split('/').pop(), name: b.cLabel ? b.cLabel.value : '' }))
+      .filter((c) => c.name && !/^Q\d+$/.test(c.name));
+  }
+
+  const isFree = (d) => !res[d.n] && !(cur && cur.n === d.n) && !wikiQueue.some((x) => x.n === d.n);
+
+  // Ajoute quelques dirigeants à la file : soit un pape (1 fois sur 7), soit un pays tiré au hasard
+  async function loadBatch() {
+    let list = [];
+    if (Math.random() < 0.15) {
+      if (!popeList) { const rows = await sparql(POPE_Q); popeList = rows ? parseRows(rows, 'Rome') : []; }
+      list = popeList;
+    } else {
+      if (!countries) countries = await getCountries();
+      if (!countries || !countries.length) return 0;
+      for (let i = 0; i < 3 && !list.some(isFree); i++) {
+        const c = countries[Math.floor(Math.random() * countries.length)];
+        if (!countryCache.has(c.id)) {
+          const rows = await sparql(countryQuery(c.id));
+          countryCache.set(c.id, rows ? parseRows(rows, c.name) : []);
+        }
+        list = countryCache.get(c.id);
+      }
+    }
+    const batch = shuffle(list.filter(isFree)).slice(0, 4);
+    wikiQueue.push(...batch);
+    return batch.length;
+  }
+
+  const takeFromQueue = () => {
+    while (wikiQueue.length) { const d = wikiQueue.shift(); if (!res[d.n]) return d; }
+    return null;
+  };
+
+  // Garde quelques dirigeants d'avance et demande leurs photos
+  function topUp() {
     if (refilling) return;
     refilling = true;
-    try {
-      while (wikiQueue.length < 2) {
-        const d = await randomLeader();
-        if (!d || !d.wiki) break;
-        wikiQueue.push(d);
-      }
-    } finally { refilling = false; }
+    (async () => {
+      try {
+        for (let i = 0; i < 4 && wikiQueue.length < 4; i++) await loadBatch();
+        wikiQueue.slice(0, 2).forEach(getPhoto);
+      } finally { refilling = false; }
+    })();
   }
 
   async function pickWiki() {
     const token = ++wikiToken;
     cur = null;
-    let d = wikiQueue.shift();
-    if (!d) { loading = true; renderDuel(); d = await randomLeader(); }
+    let d = takeFromQueue();
+    if (!d) {
+      loading = true; renderDuel();
+      for (let i = 0; i < 4 && !d && token === wikiToken; i++) { await loadBatch(); d = takeFromQueue(); }
+      if (!d) { // Wikidata ne répond pas : on se rabat sur la liste choisie
+        const pool = D.filter((x) => !res[x.n]);
+        d = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      }
+    }
     if (token !== wikiToken) return;
     loading = false;
     cur = d;
     macronLeft = false;
     if (cur) wikiSeen.set(cur.n, cur);
     render();
-    wikiRefill();
+    topUp();
   }
 
   // ============================================================
@@ -402,7 +477,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
     const info = document.createElement('div'); info.className = 'info';
     const name = document.createElement('div'); name.className = 'name'; name.textContent = d.n;
-    const where = document.createElement('div'); where.className = 'where'; where.textContent = d.wiki ? (d.f || 'Dirigeant') : `${d.p} - ${d.f} (${d.t})`;
+    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} - ${d.f}` + (d.t ? ` (${d.t})` : '');
     const an = document.createElement('div'); an.className = 'anec';
     const src = document.createElement('div'); src.className = 'src';
     const key = document.createElement('div'); key.className = 'key kbdhint';
@@ -508,7 +583,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       li.textContent = n;
       if (d) {
         const s = document.createElement('span');
-        s.textContent = d.wiki ? (d.f ? ` — ${d.f}` : '') : ` — ${d.p}, ${d.t}`;
+        s.textContent = ` — ${d.p}${d.t ? ', ' + d.t : ''}`;
         li.appendChild(s);
       }
       ul.appendChild(li);
