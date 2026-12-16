@@ -569,7 +569,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       if (i) key.append(' ');
       const kb = document.createElement('kbd'); kb.textContent = k; key.append(kb);
     });
-    if (d.macron) info.append(name, where, src, key);
+    if (d.macron) { an.classList.add('heart'); an.textContent = '❤️'; info.append(name, where, an, src, key); }
     else info.append(name, where, an, src, key);
     c.append(photo, info);
     c.addEventListener('click', () => choose(side));
