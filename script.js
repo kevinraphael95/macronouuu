@@ -210,8 +210,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   // ============================================================
   // Pour chaque dirigeant on cherche son article sur Wikipédia (nom + fonction + pays)
   // et on prend l'image principale de l'article. Résultat gardé en cache dans le navigateur.
-  const IMG_KEY = 'macron-duel:img:v1';
-  let imgStore = {};   // nom -> [url, titre de la page]  |  0 (pas de photo)
+  const IMG_KEY = 'macron-duel:img:v2';
+  let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page]  |  0 (page introuvable)
   try { imgStore = JSON.parse(localStorage.getItem(IMG_KEY) || '{}') || {}; } catch (e) { imgStore = {}; }
   const imgMem = new Map(); // nom -> Promise
 
