@@ -507,6 +507,43 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     return out;
   }
 
+  // Un fait au hasard tiré du corps de l'article (pas de l'intro), gardé en mémoire
+  const factMem = new Map(); // titre de page -> Promise<texte ou ''>
+
+  async function fetchFact(title) {
+    const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain'
+      + '&redirects=1&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) return '';
+      const j = await r.json();
+      const pg = j.query && j.query.pages && j.query.pages[0];
+      const text = (pg && pg.extract) || '';
+      const body = text.split(/\n{3,}/).slice(1).join('\n'); // on saute l'introduction
+      const sentences = [];
+      body.split('\n').filter((l) => l.length > 80).forEach((para) => {
+        para.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ«"])/).forEach((x) => {
+          if (x.length >= 60 && x.length <= 300) sentences.push(x);
+        });
+      });
+      if (!sentences.length) return '';
+      const dated = sentences.filter((x) => /\b\d{3,4}\b/.test(x)); // on préfère un fait daté
+      const pool = dated.length ? dated : sentences;
+      return pool[Math.floor(Math.random() * pool.length)];
+    } catch (e) {
+      return '';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function randomFact(title) {
+    if (!factMem.has(title)) factMem.set(title, fetchFact(title));
+    return factMem.get(title);
+  }
+
   function cardEl(d, side, keys) {
     const c = document.createElement('div');
     c.className = 'card' + (d.macron ? ' is-macron' : '');
@@ -543,7 +580,9 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     // Photo et présentation arrivent quand elles arrivent
     getPhoto(d).then((found) => {
       if (!found || !c.isConnected) return;
-      if (found.extract) an.textContent = keyFacts(found.extract);
+      if (!d.macron) {
+        randomFact(found.title).then((f) => { if (c.isConnected) an.textContent = f || keyFacts(found.extract); });
+      }
       const a = document.createElement('a');
       a.href = 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(found.title.replace(/ /g, '_'));
       a.target = '_blank';
