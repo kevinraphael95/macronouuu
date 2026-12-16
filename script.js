@@ -3,8 +3,8 @@
    ================================================================
    LE JEU
    ------
-   Macron est face à un dirigeant tiré au hasard (n'importe quel pays,
-   n'importe quelle époque, ou un pape). On choisit, deux compteurs
+   Macron est face à un dirigeant tiré au hasard sur Wikipédia (chef d'État,
+   chef de gouvernement, monarque ou pape), ou dans la liste choisie ci-dessous. On choisit, deux compteurs
    montent : « Macron préféré à X dirigeants » / « Y dirigeants préférés
    à Macron ». Chaque adversaire n'apparaît qu'une fois, sauf si on le
    passe et qu'il ne reste plus que des adversaires passés.
@@ -190,22 +190,27 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   const KEY = 'macron-duel:v1';
   let res = {};      // nom -> 'W' (Macron préféré) | 'L' (l'autre préféré)
   let hist = [];     // ordre des choix, pour « Annuler »
-  let filter = 'all';
+  let filter = 'wiki';
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && typeof s === 'object') {
       res = s.res || {};
       hist = Array.isArray(s.hist) ? s.hist : [];
-      filter = typeof s.filter === 'string' ? s.filter : 'all';
+      filter = (s.w && typeof s.filter === 'string') ? s.filter : 'wiki';
     }
   } catch (e) { /* ignoré */ }
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify({ res, hist, filter })); } catch (e) { /* ignoré */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ res, hist, filter, w: 1 })); } catch (e) { /* ignoré */ }
   };
 
   let cur = null;          // l'adversaire affiché
   let macronLeft = false;  // Macron est toujours à droite
   let queue = [];          // prochains adversaires, dont la photo est déjà demandée
+  let loading = false;        // recherche d'un dirigeant sur Wikipédia en cours
+  let wikiQueue = [];         // dirigeants Wikipédia déjà récupérés d'avance
+  let wikiToken = 0;          // pour ignorer les réponses devenues inutiles
+  let refilling = false;
+  const wikiSeen = new Map(); // nom -> dirigeant (pour « Annuler » et l'historique)
   const skipped = new Set(); // adversaires passés, écartés tant qu'il en reste d'autres
 
   // ============================================================
@@ -290,6 +295,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   }
 
   function pick() {
+    if (filter === 'wiki') { pickWiki(); return; }
+    wikiToken++; loading = false;
     let avail = available();
     if (!avail.length) { cur = null; queue = []; return; }
     // On écarte les adversaires passés tant qu'il en reste d'autres
@@ -305,6 +312,71 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     }
     macronLeft = false; // Macron reste toujours à droite
     refillQueue(avail);
+  }
+
+  // --- Tirage au hasard sur Wikipédia -------------------------
+  const WIKI_CATS = ["Chef d'État", 'Chef de gouvernement', 'Monarque', 'Pape'];
+
+  async function wikiOnce(search) {
+    const url = 'https://fr.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrlimit=1&gsrsort=random'
+      + '&prop=pageimages|extracts|description&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&redirects=1'
+      + '&format=json&formatversion=2&origin=*&gsrsearch=' + encodeURIComponent(search);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) return null;
+      const j = await r.json();
+      const pg = j.query && j.query.pages && j.query.pages[0];
+      if (!pg) return null;
+      const d = { n: pg.title, p: '', f: pg.description || '', t: '', y: 0, k: 'c', wiki: true,
+        photo: pg.thumbnail ? pg.thumbnail.source : 0, extract: pg.extract || '' };
+      imgMem.set(d.n, Promise.resolve({ src: d.photo, title: pg.title, extract: d.extract }));
+      return d;
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Un dirigeant au hasard (de préférence avec photo). Si Wikipédia ne répond pas : liste choisie.
+  async function randomLeader() {
+    for (let i = 0; i < 6; i++) {
+      const cat = WIKI_CATS[Math.floor(Math.random() * WIKI_CATS.length)];
+      const d = (await wikiOnce(`deepcat:"${cat}"`)) || (await wikiOnce(`incategory:"${cat}"`));
+      if (!d || res[d.n] || (cur && cur.n === d.n) || wikiQueue.some((x) => x.n === d.n)) continue;
+      if (!d.photo && i < 4) continue;
+      return d;
+    }
+    const pool = D.filter((x) => !res[x.n] && x !== cur);
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+
+  async function wikiRefill() {
+    if (refilling) return;
+    refilling = true;
+    try {
+      while (wikiQueue.length < 2) {
+        const d = await randomLeader();
+        if (!d || !d.wiki) break;
+        wikiQueue.push(d);
+      }
+    } finally { refilling = false; }
+  }
+
+  async function pickWiki() {
+    const token = ++wikiToken;
+    cur = null;
+    let d = wikiQueue.shift();
+    if (!d) { loading = true; renderDuel(); d = await randomLeader(); }
+    if (token !== wikiToken) return;
+    loading = false;
+    cur = d;
+    macronLeft = false;
+    if (cur) wikiSeen.set(cur.n, cur);
+    render();
+    wikiRefill();
   }
 
   // ============================================================
@@ -330,7 +402,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
 
     const info = document.createElement('div'); info.className = 'info';
     const name = document.createElement('div'); name.className = 'name'; name.textContent = d.n;
-    const where = document.createElement('div'); where.className = 'where'; where.textContent = `${d.p} - ${d.f} (${d.t})`;
+    const where = document.createElement('div'); where.className = 'where'; where.textContent = d.wiki ? (d.f || 'Dirigeant') : `${d.p} - ${d.f} (${d.t})`;
     const an = document.createElement('div'); an.className = 'anec';
     const src = document.createElement('div'); src.className = 'src';
     const key = document.createElement('div'); key.className = 'key kbdhint';
@@ -383,8 +455,8 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
       e.className = 'empty';
       const total = Object.keys(res).length;
       const strong = document.createElement('strong');
-      strong.textContent = total ? 'Plus personne à comparer ici' : 'Rien à afficher';
-      e.append(strong, 'Change de filtre (F) ou réinitialise (R) pour recommencer.');
+      strong.textContent = loading ? 'Recherche d’un dirigeant sur Wikipédia…' : (total ? 'Plus personne à comparer ici' : 'Rien à afficher');
+      e.append(strong, loading ? '' : 'Change de filtre (F) ou réinitialise (R) pour recommencer.');
       duelEl.appendChild(e);
       return;
     }
@@ -410,7 +482,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     $('pct').textContent = tot
       ? `Macron l'emporte dans ${Math.round(w / tot * 100)} % des duels (${tot} duel${tot > 1 ? 's' : ''})`
       : 'Aucun duel pour l’instant';
-    $('left').textContent = plural(available().length, 'adversaire restant', 'adversaires restants');
+    $('left').textContent = filter === 'wiki' ? 'adversaires illimités' : plural(available().length, 'adversaire restant', 'adversaires restants');
     $('undoBtn').disabled = !hist.length;
 
     // Historique
@@ -431,12 +503,12 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     }
     // du plus récent au plus ancien
     names.slice().sort((a, b) => hist.indexOf(b) - hist.indexOf(a)).forEach((n) => {
-      const d = D.find((x) => x.n === n);
+      const d = D.find((x) => x.n === n) || wikiSeen.get(n);
       const li = document.createElement('li');
       li.textContent = n;
       if (d) {
         const s = document.createElement('span');
-        s.textContent = ` — ${d.p}, ${d.t}`;
+        s.textContent = d.wiki ? (d.f ? ` — ${d.f}` : '') : ` — ${d.p}, ${d.t}`;
         li.appendChild(s);
       }
       ul.appendChild(li);
@@ -469,11 +541,12 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
     if (!hist.length) return;
     const n = hist.pop();
     delete res[n];
-    cur = D.find((d) => d.n === n) || null;
+    wikiToken++; loading = false;
+    cur = D.find((d) => d.n === n) || wikiSeen.get(n) || null;
     macronLeft = false;
     queue = [];
     save();
-    if (cur) refillQueue(available());
+    if (cur && filter !== 'wiki') refillQueue(available());
     render();
   }
 
@@ -528,7 +601,7 @@ Léon XIV|Rome|Pape|depuis 2025|2025|p
   // ============================================================
   // DÉMARRAGE
   // ============================================================
-  if (!Array.from(filterEl.options).some((o) => o.value === filter)) filter = 'all';
+  if (!Array.from(filterEl.options).some((o) => o.value === filter)) filter = 'wiki';
   filterEl.value = filter;
   getPhoto(MACRON);
   pick();
