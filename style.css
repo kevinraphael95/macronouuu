@@ -116,3 +116,17 @@ kbd{display:inline-block;min-width:2rem;padding:.2rem .55rem;border:1px solid va
 }
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── Easter egg : diaporama (↑ ↑ ↓ ↓ ← → ← →) ─────────────── */
+.egg{position:fixed;inset:0;z-index:100;background:#000;opacity:0;transition:opacity .5s}
+.egg.open{opacity:1}
+.egg-slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;overflow:hidden}
+.egg-slide.on{opacity:1}
+.egg-bg{position:absolute;inset:-3rem;background:center/cover no-repeat;filter:blur(30px) brightness(.55)}
+.egg-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1);transition:transform 7s linear}
+.egg-slide.on img{transform:scale(1.05)}
+.egg-close{position:absolute;top:1rem;right:1rem;z-index:2;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:1.2rem}
+.egg-close:hover{background:rgba(0,0,0,.75)}
+.egg-hint{position:absolute;left:1rem;bottom:1rem;z-index:2;font-size:.8rem;color:rgba(255,255,255,.6)}
+.egg-music{position:absolute;right:1rem;bottom:1rem;z-index:2;width:14rem;height:auto;aspect-ratio:16/9;border:0;border-radius:.6rem;opacity:.85}
+@media (max-width:680px){.egg-music{width:9rem}}
