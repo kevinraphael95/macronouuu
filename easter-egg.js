@@ -31,7 +31,7 @@
     return a;
   };
 
-  const EGG_TITLE = '✦ MACRON — LE GRAND MONTAGE ✦';
+  const EGG_TITLE = '✦ MACRON BFF ✦';
   const PHRASES = [
     'MACRON 4 EVER ♥', 'Président un jour, président toujours', 'En marche vers l’infini ★',
     'Le plus beau des présidents', 'Never give up', 'Tu es mon héros', '★ LEGEND ★', 'Respect.',
@@ -431,7 +431,7 @@
     const vignette = mkDiv('egg-vignette');
 
     const mark = mkDiv('egg-mark');
-    mark.textContent = 'montage by xX_FanDeMacron_Xx ✦ 2005';
+    mark.textContent = 'montage by xX_FanDeMacron_Xx ✦';
 
     const close = document.createElement('button');
     close.className = 'egg-close'; close.type = 'button'; close.textContent = '✕';
