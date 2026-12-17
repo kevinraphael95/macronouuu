@@ -7,8 +7,8 @@
    - Les photos viennent de Wikipédia / Wikimedia Commons.
    - La musique est une vidéo YouTube cachée (on n'entend que le son).
    - Le montage s'arrête tout seul à la fin de la musique (Échap ou ✕ aussi).
-   - Les photos ne sont jamais coupées et ne se chevauchent pas : chaque photo
-     a son emplacement, et le texte a sa bande réservée en haut ou en bas.
+   - Les photos ne sont jamais coupées et ne se chevauchent pas entre elles : chaque
+     photo a son emplacement. Le texte, lui, peut passer par-dessus les photos.
    ================================================================ */
 
 (() => {
@@ -20,7 +20,7 @@
   let eggPhotos = null;  // liste des photos, chargée une seule fois
   const MUSIC_ID = '3YxaaGgTQYM'; // Evanescence - Bring Me to Life
   const BAD_FILE = /logo|signature|flag|drapeau|blason|armoiries|map|carte|sceau|icon|symbol|coat of arms|commons-|\.svg/i;
-  const RESERVE = 18;    // % de l'écran réservé au texte (haut ou bas) quand il y a une phrase
+  const RESERVE = 0;     // % de l'écran réservé au texte : 0 = le texte se met par-dessus les photos
 
   const rand = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => {
@@ -358,8 +358,8 @@
     let ms = 2800 + Math.random() * 1400;
 
     const big = type === 'text';
-    const pos = big ? 'mid' : rand(['top', 'bottom']);
-    const reserve = phrase && !big ? RESERVE : 0;      // bande réservée au texte : il ne cache aucune photo
+    const pos = big ? 'mid' : rand(['top', 'bottom', 'bottom', 'mid', 'diag']);
+    const reserve = phrase && !big ? RESERVE : 0;      // (0 : le texte passe par-dessus les photos)
     const area = mkDiv('egg-area');
     area.style.top = pos === 'top' ? reserve + '%' : '0';
     area.style.bottom = pos === 'bottom' ? reserve + '%' : '0';
