@@ -117,16 +117,63 @@ kbd{display:inline-block;min-width:2rem;padding:.2rem .55rem;border:1px solid va
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ── Easter egg : diaporama (↑ ↑ ↓ ↓ ← → ← →) ─────────────── */
-.egg{position:fixed;inset:0;z-index:100;background:#000;opacity:0;transition:opacity .5s}
+/* ── Easter egg : montage (↑ ↑ ↓ ↓ ← → ← →) ───────────────── */
+.egg{position:fixed;inset:0;z-index:100;background:#000;opacity:0;transition:opacity .5s;overflow:hidden}
 .egg.open{opacity:1}
-.egg-slide{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;overflow:hidden}
-.egg-slide.on{opacity:1}
-.egg-bg{position:absolute;inset:-3rem;background:center/cover no-repeat;filter:blur(30px) brightness(.55)}
-.egg-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1);transition:transform 7s linear}
-.egg-slide.on img{transform:scale(1.05)}
-.egg-close{position:absolute;top:1rem;right:1rem;z-index:2;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:1.2rem}
+.egg-stage{position:absolute;inset:0}
+.egg-scene{position:absolute;inset:0;overflow:hidden;animation:egg-in .5s ease both}
+.egg-scene.quake{animation:egg-in .5s ease both,egg-quake .45s .1s}
+.egg-bg{position:absolute;inset:-3rem;background:center/cover no-repeat;filter:blur(26px) brightness(.55) saturate(1.3);animation:egg-pan 9s linear both}
+.egg-tint{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay}
+.egg-cell{position:absolute;display:grid;place-items:center}
+.egg-pic{display:block;height:auto;border:6px solid #fff;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.65);rotate:var(--r,0deg);
+  animation-duration:.6s,6s;animation-timing-function:cubic-bezier(.2,.9,.3,1.15),linear;animation-fill-mode:both}
+.fx-zoom{animation-name:egg-zoom,egg-drift}
+.fx-left{animation-name:egg-left,egg-drift}
+.fx-right{animation-name:egg-right,egg-drift}
+.fx-drop{animation-name:egg-drop,egg-drift}
+.fx-spin{animation-name:egg-spin,egg-drift}
+.egg-flash{position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;animation:egg-flash .5s ease-out both}
+
+/* Phrases façon fan edit */
+.egg-text{position:absolute;left:0;right:0;z-index:3;text-align:center;padding:.3em .6em;font-size:clamp(1.6rem,6vw,4.2rem);font-weight:900;line-height:1.1;
+  -webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 0 18px currentColor,0 4px 0 #000;rotate:var(--tr,0deg);pointer-events:none;
+  animation-duration:.7s;animation-delay:.25s;animation-fill-mode:both}
+.pos-top{top:4%}
+.pos-bottom{bottom:9%}
+.pos-mid{top:50%;translate:0 -50%;background:rgba(0,0,0,.5)}
+.tx-pop{animation-name:egg-tpop}
+.tx-slide{animation-name:egg-tslide}
+.tx-zoom{animation-name:egg-tzoom}
+.tx-shake{animation-name:egg-tpop,egg-shake;animation-duration:.7s,.3s;animation-delay:.25s,1s;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
+.tx-rainbow{color:#ff4081!important;animation-name:egg-tpop,egg-rainbow;animation-duration:.7s,2s;animation-delay:.25s,0s;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
+
+/* Décor permanent */
+.egg-sparkles{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.egg-sparkles span{position:absolute;bottom:-2rem;color:#fff;text-shadow:0 0 8px #fff,0 0 16px #ff80ab;opacity:0;animation:egg-float linear infinite}
+.egg-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+.egg-mark{position:absolute;top:1rem;left:1rem;z-index:5;font:700 .8rem 'Comic Sans MS','Comic Neue',cursive;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000}
+.egg-close{position:absolute;top:1rem;right:1rem;z-index:5;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:1.2rem}
 .egg-close:hover{background:rgba(0,0,0,.75)}
-.egg-hint{position:absolute;left:1rem;bottom:1rem;z-index:2;font-size:.8rem;color:rgba(255,255,255,.6)}
-.egg-music{position:absolute;right:1rem;bottom:1rem;z-index:2;width:14rem;height:auto;aspect-ratio:16/9;border:0;border-radius:.6rem;opacity:.85}
-@media (max-width:680px){.egg-music{width:9rem}}
+.egg-bar{position:absolute;left:1rem;bottom:1rem;z-index:5;display:flex;gap:.8rem;align-items:center;font-size:.8rem;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000}
+.egg-again{border:0;background:none;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:2px;padding:0}
+.egg-again:hover{color:#fff}
+/* Lecteur YouTube caché : le son seulement */
+.egg-music{position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;pointer-events:none}
+
+@keyframes egg-in{from{opacity:0}to{opacity:1}}
+@keyframes egg-pan{from{transform:scale(1.1)}to{transform:scale(1.3)}}
+@keyframes egg-quake{0%,100%{transform:none}20%{transform:translate(-10px,6px)}40%{transform:translate(9px,-7px)}60%{transform:translate(-7px,-5px)}80%{transform:translate(6px,7px)}}
+@keyframes egg-zoom{from{transform:scale(.1);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-left{from{transform:translateX(-120vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-right{from{transform:translateX(120vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-drop{from{transform:translateY(-120vh);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-spin{from{transform:rotate(-540deg) scale(.1);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-drift{from{scale:1}to{scale:1.07}}
+@keyframes egg-flash{from{opacity:.9}to{opacity:0}}
+@keyframes egg-tpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes egg-tslide{from{transform:translateX(-100vw);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-tzoom{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-3px)}75%{transform:translate(-3px,-3px)}}
+@keyframes egg-rainbow{to{filter:hue-rotate(360deg)}}
+@keyframes egg-float{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.9}90%{opacity:.9}100%{transform:translateY(-110vh) rotate(360deg);opacity:0}}
