@@ -53,12 +53,13 @@ h1 em{font-style:normal;color:var(--a)}
 .card:hover{border-color:var(--mut);transform:translateY(-2px)}
 .card.is-macron{border-style:dashed;border-color:var(--a)}
 
-/* Photo (portrait recadré sur le haut, là où se trouve le visage) */
-.photo{position:relative;height:16rem;background:var(--bg);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;opacity:0;transition:opacity .3s}
+/* Photo entière (contain) + la même image en fond, très floue */
+.photo{position:relative;height:16rem;background:var(--bg);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.photo::before{content:"";position:absolute;inset:-2rem;z-index:0;background:var(--img) center/cover no-repeat;filter:blur(24px) brightness(.9) saturate(1.1);transform:scale(1.1)}
+.photo img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center;opacity:0;transition:opacity .3s}
 .photo img.on{opacity:1}
 /* Pastille d'initiales tant que la photo n'est pas là (ou s'il n'y en a pas) */
-.ph{width:5.5rem;height:5.5rem;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.8rem;letter-spacing:-.02em;color:var(--mut);background:var(--line)}
+.ph{position:relative;z-index:1;width:5.5rem;height:5.5rem;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.8rem;letter-spacing:-.02em;color:var(--mut);background:var(--line)}
 
 .info{padding:1rem 1.25rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
 .card .name{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
