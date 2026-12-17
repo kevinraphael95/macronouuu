@@ -464,6 +464,7 @@
       img.onload = () => {
         if (!c.isConnected) return;
         ph.remove();
+        photo.style.setProperty('--img', `url("${found.src}")`); // même image en fond flou
         img.classList.add('on');
         photo.appendChild(img);
       };
