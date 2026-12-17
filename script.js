@@ -613,6 +613,20 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
+
+    // Easter egg ouvert : seule Échap fait quelque chose
+    if (egg) { if (k === 'escape') closeEgg(); e.preventDefault(); return; }
+
+    // Easter egg : ↑ ↑ ↓ ↓ ← → ← →
+    if (k === KONAMI[konamiPos]) {
+      konamiPos++;
+      if (konamiPos === KONAMI.length) { konamiPos = 0; e.preventDefault(); openEgg(); return; }
+      // pendant la séquence, les flèches ne choisissent / ne passent rien
+      if (konamiPos >= 2) { e.preventDefault(); return; }
+    } else {
+      konamiPos = (k === KONAMI[0]) ? 1 : 0;
+    }
+
     let handled = true;
     if (k === 'arrowleft' || k === 'q' || k === '1') choose('L');
     else if (k === 'arrowright' || k === 'd' || k === '2') choose('R');
@@ -626,6 +640,115 @@
     } else handled = false;
     if (handled) e.preventDefault();
   });
+
+  // ============================================================
+  // 8. EASTER EGG : ↑ ↑ ↓ ↓ ← → ← → → diaporama de photos + musique
+  // ============================================================
+  // Les photos viennent de Wikipédia / Wikimedia Commons, la musique est une vidéo YouTube intégrée.
+  const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright'];
+  let konamiPos = 0;
+  let egg = null;                 // { el, timer } quand le diaporama est ouvert
+  let eggPhotos = null;           // liste des photos, chargée une seule fois
+  const MUSIC_ID = '3YxaaGgTQYM'; // Evanescence - Bring Me to Life
+  const SLIDE_MS = 4500;
+  const BAD_FILE = /logo|signature|flag|drapeau|blason|armoiries|map|carte|sceau|icon|symbol|coat of arms|commons-|\.svg/i;
+
+  async function fetchMacronPhotos() {
+    if (eggPhotos) return eggPhotos;
+    const api = (host, extra) => `https://${host}/w/api.php?action=query&prop=imageinfo&iiprop=url|mime&iiurlwidth=1280`
+      + `&format=json&formatversion=2&origin=*&${extra}`;
+    const urls = [
+      api('fr.wikipedia.org', 'generator=images&gimlimit=max&titles=' + encodeURIComponent('Emmanuel Macron')),
+      api('commons.wikimedia.org', 'generator=categorymembers&gcmtype=file&gcmlimit=100&gcmtitle='
+        + encodeURIComponent('Category:Emmanuel Macron'))
+    ];
+    const results = await Promise.allSettled(urls.map((u) => fetch(u).then((r) => r.json())));
+    const found = new Set();
+    results.forEach((r) => {
+      if (r.status !== 'fulfilled') return;
+      ((r.value.query && r.value.query.pages) || []).forEach((pg) => {
+        const ii = pg.imageinfo && pg.imageinfo[0];
+        if (!ii || ii.mime !== 'image/jpeg' || BAD_FILE.test(pg.title)) return;
+        const src = ii.thumburl || ii.url;
+        if (src) found.add(src);
+      });
+    });
+    eggPhotos = shuffle([...found]);
+    return eggPhotos;
+  }
+
+  async function openEgg() {
+    if (egg) return;
+    const el = document.createElement('div');
+    el.className = 'egg';
+
+    const mkSlide = () => {
+      const s = document.createElement('div'); s.className = 'egg-slide';
+      const bg = document.createElement('div'); bg.className = 'egg-bg';
+      const im = document.createElement('img'); im.alt = 'Emmanuel Macron';
+      s.append(bg, im);
+      return s;
+    };
+    const slides = [mkSlide(), mkSlide()];
+
+    const close = document.createElement('button');
+    close.className = 'egg-close'; close.type = 'button'; close.textContent = '✕';
+    close.setAttribute('aria-label', 'Fermer le diaporama');
+    close.addEventListener('click', closeEgg);
+
+    const hint = document.createElement('div');
+    hint.className = 'egg-hint'; hint.textContent = 'Échap pour fermer';
+
+    const music = document.createElement('iframe');
+    music.className = 'egg-music';
+    music.title = 'Musique';
+    music.allow = 'autoplay; encrypted-media';
+    music.src = `https://www.youtube.com/embed/${MUSIC_ID}?autoplay=1&loop=1&playlist=${MUSIC_ID}&rel=0`;
+
+    el.append(...slides, close, hint, music);
+    document.body.appendChild(el);
+    egg = { el, timer: 0 };
+    requestAnimationFrame(() => el.classList.add('open'));
+
+    let list = await fetchMacronPhotos();
+    if (!egg || egg.el !== el) return;
+    if (!list.length) { // repli : la photo de la carte
+      const f = await getPhoto(MACRON);
+      list = f && f.src ? [f.src] : [];
+      if (!egg || egg.el !== el || !list.length) return;
+    }
+
+    let i = 0, side = 0, errors = 0;
+    const show = () => {
+      if (!egg || egg.el !== el) return;
+      const src = list[i % list.length]; i++;
+      const s = slides[side];
+      const probe = new Image();
+      probe.onload = () => {
+        if (!egg || egg.el !== el) return;
+        errors = 0;
+        s.querySelector('img').src = src;
+        s.querySelector('.egg-bg').style.backgroundImage = `url("${src}")`;
+        slides[1 - side].classList.remove('on');
+        s.classList.add('on');
+        side = 1 - side;
+        egg.timer = setTimeout(show, SLIDE_MS);
+      };
+      probe.onerror = () => {
+        if (!egg || egg.el !== el || ++errors > list.length) return;
+        egg.timer = setTimeout(show, 0);
+      };
+      probe.src = src;
+    };
+    show();
+  }
+
+  function closeEgg() {
+    if (!egg) return;
+    clearTimeout(egg.timer);
+    egg.el.remove(); // retire aussi l'iframe, donc la musique s'arrête
+    egg = null;
+  }
 
   // ============================================================
   // DÉMARRAGE
