@@ -121,31 +121,82 @@ kbd{display:inline-block;min-width:2rem;padding:.2rem .55rem;border:1px solid va
 .egg{position:fixed;inset:0;z-index:100;background:#000;opacity:0;transition:opacity .5s;overflow:hidden}
 .egg.open{opacity:1}
 .egg-stage{position:absolute;inset:0}
-.egg-scene{position:absolute;inset:0;overflow:hidden;animation:egg-in .5s ease both}
-.egg-scene.quake{animation:egg-in .5s ease both,egg-quake .45s .1s}
+
+/* Scènes : entrée (--in) et sortie (out-*) variées */
+.egg-scene{position:absolute;inset:0;overflow:hidden;animation:var(--in,egg-in) .6s both}
+.egg-scene.quake{animation:var(--in,egg-in) .6s both,egg-quake .45s .15s}
+.in-fade{--in:egg-in}
+.in-circle{--in:egg-circle}
+.in-wipel{--in:egg-wipel}
+.in-wiped{--in:egg-wiped}
+.in-zoom{--in:egg-szoom}
+.in-flip{--in:egg-sflip}
+.in-none{--in:egg-none}
+.egg-scene.out-fade{animation:egg-xfade .8s both}
+.egg-scene.out-zoom{animation:egg-xzoom .8s both}
+.egg-scene.out-left{animation:egg-xleft .8s both}
+.egg-scene.out-right{animation:egg-xright .8s both}
+.egg-scene.out-blur{animation:egg-xblur .8s both}
+.egg-scene.out-spin{animation:egg-xspin .8s both}
+
+/* Fond flou + teinte + décor */
 .egg-bg{position:absolute;inset:-3rem;background:center/cover no-repeat;filter:blur(26px) brightness(.55) saturate(1.3);animation:egg-pan 9s linear both}
-.egg-tint{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay}
+.bg-bw{filter:blur(26px) brightness(.6) grayscale(1) contrast(1.2)}
+.bg-sepia{filter:blur(26px) brightness(.65) sepia(1) saturate(1.6)}
+.bg-hue{filter:blur(26px) brightness(.6) saturate(1.6) hue-rotate(var(--h,0deg))}
+.egg-tint{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;pointer-events:none}
+.egg-deco{position:absolute;inset:0;z-index:2;pointer-events:none}
+.deco-leak{background:radial-gradient(circle at var(--lx,20%) var(--ly,30%),rgba(255,170,70,.6),transparent 55%);mix-blend-mode:screen;animation:egg-leak 3s ease-in-out infinite alternate}
+.deco-scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);opacity:.7}
+.deco-bars{border-top:9vh solid #000;border-bottom:9vh solid #000}
+.egg-flash{position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;animation:egg-flash .5s ease-out both}
+
+/* Photos encadrées */
 .egg-cell{position:absolute;display:grid;place-items:center}
 .egg-pic{display:block;height:auto;border:6px solid #fff;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.65);rotate:var(--r,0deg);
   animation-duration:.6s,6s;animation-timing-function:cubic-bezier(.2,.9,.3,1.15),linear;animation-fill-mode:both}
+.pf-polaroid{border-bottom-width:26px}
+.pf-neon{border-color:var(--neon,#ff3d81);box-shadow:0 0 18px var(--neon,#ff3d81),0 0 50px var(--neon,#ff3d81)}
+.pf-none{border:0}
 .fx-zoom{animation-name:egg-zoom,egg-drift}
 .fx-left{animation-name:egg-left,egg-drift}
 .fx-right{animation-name:egg-right,egg-drift}
 .fx-drop{animation-name:egg-drop,egg-drift}
 .fx-spin{animation-name:egg-spin,egg-drift}
-.egg-flash{position:absolute;inset:0;z-index:4;background:#fff;pointer-events:none;animation:egg-flash .5s ease-out both}
+.fx-flip{animation-name:egg-flip,egg-drift}
+.fx-up{animation-name:egg-up,egg-drift}
+.fx-bounce{animation-name:egg-bounce,egg-drift}
+.fx-blur{animation-name:egg-blur,egg-drift}
+.fx-swing{animation-name:egg-swing,egg-drift}
+.fx-skew{animation-name:egg-skew,egg-drift}
+
+/* Scènes plein cadre, bandes, rafale */
+.egg-full{position:absolute;inset:0;background:center/cover no-repeat;animation:egg-kb 5s ease-out both}
+.egg-split{position:absolute;inset:0;display:flex}
+.egg-split.col{flex-direction:column}
+.egg-split>div{flex:1;background:center/cover no-repeat;border:2px solid #fff;animation:egg-strip .6s cubic-bezier(.2,.9,.3,1) both}
+.egg-blip{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;animation:egg-show .01s forwards,egg-punch .35s ease-out both}
 
 /* Phrases façon fan edit */
 .egg-text{position:absolute;left:0;right:0;z-index:3;text-align:center;padding:.3em .6em;font-size:clamp(1.6rem,6vw,4.2rem);font-weight:900;line-height:1.1;
   -webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:0 0 18px currentColor,0 4px 0 #000;rotate:var(--tr,0deg);pointer-events:none;
   animation-duration:.7s;animation-delay:.25s;animation-fill-mode:both}
+.egg-text.big{font-size:clamp(2.6rem,12vw,9rem)}
 .pos-top{top:4%}
 .pos-bottom{bottom:9%}
 .pos-mid{top:50%;translate:0 -50%;background:rgba(0,0,0,.5)}
+.pos-diag{top:42%;rotate:-10deg}
+.st-band{color:#fff!important}
+.st-outline{color:transparent!important;-webkit-text-stroke:2px #fff;text-shadow:0 0 16px rgba(255,255,255,.6)}
+.st-wide{text-transform:uppercase;letter-spacing:.14em;font-size:clamp(1.3rem,4.6vw,3.4rem)}
+.st-italic{font-style:italic}
 .tx-pop{animation-name:egg-tpop}
 .tx-slide{animation-name:egg-tslide}
 .tx-zoom{animation-name:egg-tzoom}
+.tx-bounce{animation-name:egg-tbounce}
+.tx-flip{animation-name:egg-tflip}
 .tx-shake{animation-name:egg-tpop,egg-shake;animation-duration:.7s,.3s;animation-delay:.25s,1s;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
+.tx-glitch{animation-name:egg-tpop,egg-glitch;animation-duration:.7s,.4s;animation-delay:.25s,.95s;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
 .tx-rainbow{color:#ff4081!important;animation-name:egg-tpop,egg-rainbow;animation-duration:.7s,2s;animation-delay:.25s,0s;animation-iteration-count:1,infinite;animation-fill-mode:both,none}
 
 /* Décor permanent */
@@ -161,19 +212,50 @@ kbd{display:inline-block;min-width:2rem;padding:.2rem .55rem;border:1px solid va
 /* Lecteur YouTube caché : le son seulement */
 .egg-music{position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;pointer-events:none}
 
+/* Animations de scène */
 @keyframes egg-in{from{opacity:0}to{opacity:1}}
-@keyframes egg-pan{from{transform:scale(1.1)}to{transform:scale(1.3)}}
+@keyframes egg-none{from{opacity:1}to{opacity:1}}
+@keyframes egg-circle{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(150% at 50% 50%)}}
+@keyframes egg-wipel{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes egg-wiped{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes egg-szoom{from{transform:scale(1.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-sflip{from{transform:perspective(1000px) rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-xfade{to{opacity:0}}
+@keyframes egg-xzoom{to{transform:scale(1.6);opacity:0}}
+@keyframes egg-xleft{to{transform:translateX(-100%)}}
+@keyframes egg-xright{to{transform:translateX(100%)}}
+@keyframes egg-xblur{to{filter:blur(24px);opacity:0}}
+@keyframes egg-xspin{to{transform:rotate(25deg) scale(.3);opacity:0}}
 @keyframes egg-quake{0%,100%{transform:none}20%{transform:translate(-10px,6px)}40%{transform:translate(9px,-7px)}60%{transform:translate(-7px,-5px)}80%{transform:translate(6px,7px)}}
+@keyframes egg-pan{from{transform:scale(1.1)}to{transform:scale(1.3)}}
+@keyframes egg-kb{from{transform:scale(1.04)}to{transform:scale(1.25)}}
+@keyframes egg-leak{from{opacity:.3;transform:translateX(-6%)}to{opacity:1;transform:translateX(6%)}}
+@keyframes egg-flash{from{opacity:.9}to{opacity:0}}
+@keyframes egg-strip{from{transform:translate(var(--sx,0),var(--sy,0))}to{transform:none}}
+@keyframes egg-show{to{opacity:1}}
+@keyframes egg-punch{from{transform:scale(1.18)}to{transform:none}}
+
+/* Animations de photo */
 @keyframes egg-zoom{from{transform:scale(.1);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-left{from{transform:translateX(-120vw);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-right{from{transform:translateX(120vw);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-drop{from{transform:translateY(-120vh);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-up{from{transform:translateY(120vh);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-spin{from{transform:rotate(-540deg) scale(.1);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-flip{from{transform:perspective(900px) rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-bounce{0%{transform:translateY(-110vh);opacity:0}10%{opacity:1}55%{transform:translateY(6vh)}75%{transform:translateY(-3vh)}100%{transform:none;opacity:1}}
+@keyframes egg-blur{from{filter:blur(30px);transform:scale(1.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-swing{from{transform:translateX(-80vw) rotate(60deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-skew{from{transform:translateX(100vw) skewX(40deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-drift{from{scale:1}to{scale:1.07}}
-@keyframes egg-flash{from{opacity:.9}to{opacity:0}}
+
+/* Animations de texte */
 @keyframes egg-tpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
 @keyframes egg-tslide{from{transform:translateX(-100vw);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-tzoom{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
+@keyframes egg-tbounce{0%{transform:translateY(-120vh);opacity:0}10%{opacity:1}60%{transform:translateY(10%)}80%{transform:translateY(-4%)}100%{transform:none;opacity:1}}
+@keyframes egg-tflip{from{transform:perspective(600px) rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes egg-shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-3px)}75%{transform:translate(-3px,-3px)}}
+@keyframes egg-glitch{0%,100%{text-shadow:-3px 0 #f0f,3px 0 #0ff;transform:translate(0)}20%{text-shadow:3px 0 #f0f,-3px 0 #0ff;transform:translate(-3px,1px)}40%{text-shadow:-2px 2px #f0f,2px -2px #0ff;transform:translate(3px,-2px)}60%{text-shadow:3px 0 #ff0,-3px 0 #0ff;transform:translate(0,2px)}80%{text-shadow:-3px 0 #f0f,3px 0 #ff0;transform:translate(2px,0)}}
 @keyframes egg-rainbow{to{filter:hue-rotate(360deg)}}
 @keyframes egg-float{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.9}90%{opacity:.9}100%{transform:translateY(-110vh) rotate(360deg);opacity:0}}
