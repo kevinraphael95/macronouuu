@@ -642,16 +642,54 @@
   });
 
   // ============================================================
-  // 8. EASTER EGG : ↑ ↑ ↓ ↓ ← → ← → → diaporama de photos + musique
+  // 8. EASTER EGG : ↑ ↑ ↓ ↓ ← → ← → → montage de photos + musique (façon fan edit 2005)
   // ============================================================
-  // Les photos viennent de Wikipédia / Wikimedia Commons, la musique est une vidéo YouTube intégrée.
+  // Les photos viennent de Wikipédia / Wikimedia Commons ; la musique est une vidéo YouTube
+  // intégrée mais cachée (on n'entend que le son).
   const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright'];
   let konamiPos = 0;
-  let egg = null;                 // { el, timer } quand le diaporama est ouvert
+  let egg = null;                 // { el, timer } quand le montage est ouvert
   let eggPhotos = null;           // liste des photos, chargée une seule fois
   const MUSIC_ID = '3YxaaGgTQYM'; // Evanescence - Bring Me to Life
-  const SLIDE_MS = 4500;
   const BAD_FILE = /logo|signature|flag|drapeau|blason|armoiries|map|carte|sceau|icon|symbol|coat of arms|commons-|\.svg/i;
+
+  const EGG_TITLE = '✦ MACRON — LE GRAND MONTAGE ✦';
+  const PHRASES = [
+    'Président un jour, président toujours', 'MACRON 4 EVER ♥', 'En marche vers l’infini ★',
+    'Le plus beau des présidents', 'Never give up', 'Tu es mon héros', '★ LEGEND ★', 'Respect.',
+    'Dédicace à tous mes abonnés', 'Like & abonne-toi pour la suite !',
+    'Montage réalisé avec Windows Movie Maker', 'Merci de ne pas voler mon montage',
+    'Plz comment ♥', 'Moment de gloire', 'Ensemble, tout est possible', 'Trop classe',
+    '2017 ✦ à jamais', 'Le regard qui tue', 'Vidéo dédiée à ma prof d’histoire', 'Épique !!!',
+    'Bring me to life', 'Fan n°1 depuis 2017', 'Si tu lis ça, t’es un vrai',
+    'Ça, c’est de la politique', 'xX_Macron_Forever_Xx', 'Plus fort que le temps',
+    'Au revoir, mais pas adieu...'
+  ];
+  const FONTS = [
+    "Impact, 'Arial Black', sans-serif",
+    "'Comic Sans MS', 'Comic Neue', cursive",
+    "Georgia, 'Times New Roman', serif",
+    "'Trebuchet MS', Verdana, sans-serif",
+    "'Courier New', monospace"
+  ];
+  const TINTS = ['#ff3d81', '#3d7bff', '#9b3dff', '#ffb83d', '#22e6c4', '#ff5a36'];
+  const TEXT_COLORS = ['#ffffff', '#ffeb3b', '#ff80ab', '#80d8ff', '#b9f6ca'];
+  const TEXT_FX = ['pop', 'slide', 'shake', 'rainbow', 'zoom'];
+  const PIC_FX = ['zoom', 'left', 'right', 'drop', 'spin'];
+  const SPARKS = ['★', '✦', '♥', '♪', '✧'];
+  // Emplacements des photos (en % de l'écran) selon le nombre de photos et l'orientation
+  const LAYOUTS = {
+    land: {
+      1: [{ l: 6, t: 6, w: 88, h: 88, r: 0 }],
+      2: [{ l: 3, t: 10, w: 46, h: 80, r: -3 }, { l: 51, t: 10, w: 46, h: 80, r: 3 }],
+      3: [{ l: 1, t: 10, w: 32, h: 70, r: -5 }, { l: 34, t: 22, w: 32, h: 70, r: 1 }, { l: 67, t: 10, w: 32, h: 70, r: 5 }]
+    },
+    port: {
+      1: [{ l: 4, t: 8, w: 92, h: 84, r: 0 }],
+      2: [{ l: 8, t: 4, w: 84, h: 44, r: -3 }, { l: 8, t: 50, w: 84, h: 44, r: 3 }],
+      3: [{ l: 10, t: 2, w: 80, h: 31, r: -3 }, { l: 10, t: 34, w: 80, h: 31, r: 2 }, { l: 10, t: 66, w: 80, h: 31, r: -2 }]
+    }
+  };
 
   async function fetchMacronPhotos() {
     if (eggPhotos) return eggPhotos;
@@ -677,35 +715,101 @@
     return eggPhotos;
   }
 
+  const loadPic = (src) => new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = src;
+  });
+
+  // Une « scène » : fond flou teinté + 1 à 3 photos qui arrivent en effet + une phrase
+  function buildScene(pics, phrase) {
+    const port = innerHeight > innerWidth;
+    const cells = LAYOUTS[port ? 'port' : 'land'][pics.length];
+    const sc = document.createElement('div');
+    sc.className = 'egg-scene' + (Math.random() < 0.2 ? ' quake' : '');
+
+    const bg = document.createElement('div'); bg.className = 'egg-bg';
+    bg.style.backgroundImage = `url("${pics[0].src}")`;
+    const tint = document.createElement('div'); tint.className = 'egg-tint';
+    tint.style.background = `linear-gradient(${Math.floor(Math.random() * 360)}deg, ${rand(TINTS)}, ${rand(TINTS)})`;
+    sc.append(bg, tint);
+
+    pics.forEach((im, i) => {
+      const c = cells[i];
+      const cell = document.createElement('div'); cell.className = 'egg-cell';
+      cell.style.cssText = `left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;
+      const cw = innerWidth * c.w / 100 - 16, ch = innerHeight * c.h / 100 - 16;
+      const k = Math.min(cw / im.naturalWidth, ch / im.naturalHeight, 1.6);
+      const pic = document.createElement('img');
+      pic.src = im.src; pic.alt = 'Emmanuel Macron';
+      pic.className = 'egg-pic fx-' + rand(PIC_FX);
+      pic.style.width = Math.max(40, Math.round(im.naturalWidth * k)) + 'px';
+      pic.style.setProperty('--r', (c.r + (Math.random() * 3 - 1.5)).toFixed(1) + 'deg');
+      pic.style.animationDelay = (i * 0.18) + 's';
+      cell.appendChild(pic);
+      sc.appendChild(cell);
+    });
+
+    if (phrase) {
+      const t = document.createElement('div');
+      t.className = `egg-text pos-${rand(['top', 'bottom', 'bottom', 'mid'])} tx-${rand(TEXT_FX)}`;
+      t.textContent = phrase;
+      t.style.fontFamily = rand(FONTS);
+      t.style.color = rand(TEXT_COLORS);
+      t.style.setProperty('--tr', (Math.random() * 6 - 3).toFixed(1) + 'deg');
+      sc.appendChild(t);
+    }
+    if (Math.random() < 0.45) {
+      const fl = document.createElement('div'); fl.className = 'egg-flash';
+      sc.appendChild(fl);
+    }
+    return sc;
+  }
+
   async function openEgg() {
     if (egg) return;
     const el = document.createElement('div');
     el.className = 'egg';
 
-    const mkSlide = () => {
-      const s = document.createElement('div'); s.className = 'egg-slide';
-      const bg = document.createElement('div'); bg.className = 'egg-bg';
-      const im = document.createElement('img'); im.alt = 'Emmanuel Macron';
-      s.append(bg, im);
-      return s;
-    };
-    const slides = [mkSlide(), mkSlide()];
+    const stage = document.createElement('div'); stage.className = 'egg-stage';
+
+    const sparkles = document.createElement('div'); sparkles.className = 'egg-sparkles';
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.textContent = rand(SPARKS);
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.fontSize = (0.8 + Math.random() * 1.6).toFixed(2) + 'rem';
+      s.style.animationDuration = (6 + Math.random() * 8).toFixed(1) + 's';
+      s.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
+      sparkles.appendChild(s);
+    }
+    const vignette = document.createElement('div'); vignette.className = 'egg-vignette';
+
+    const mark = document.createElement('div');
+    mark.className = 'egg-mark'; mark.textContent = 'montage by xX_FanDeMacron_Xx ✦ 2005';
 
     const close = document.createElement('button');
     close.className = 'egg-close'; close.type = 'button'; close.textContent = '✕';
-    close.setAttribute('aria-label', 'Fermer le diaporama');
+    close.setAttribute('aria-label', 'Fermer le montage');
     close.addEventListener('click', closeEgg);
 
-    const hint = document.createElement('div');
-    hint.className = 'egg-hint'; hint.textContent = 'Échap pour fermer';
-
+    // Musique : lecteur YouTube caché (on n'entend que le son)
     const music = document.createElement('iframe');
     music.className = 'egg-music';
     music.title = 'Musique';
     music.allow = 'autoplay; encrypted-media';
-    music.src = `https://www.youtube.com/embed/${MUSIC_ID}?autoplay=1&loop=1&playlist=${MUSIC_ID}&rel=0`;
+    const musicUrl = () => `https://www.youtube.com/embed/${MUSIC_ID}?autoplay=1&loop=1&playlist=${MUSIC_ID}&rel=0&r=${Date.now()}`;
+    music.src = musicUrl();
 
-    el.append(...slides, close, hint, music);
+    const bar = document.createElement('div'); bar.className = 'egg-bar';
+    const hint = document.createElement('span'); hint.textContent = 'Échap pour fermer';
+    const again = document.createElement('button');
+    again.type = 'button'; again.className = 'egg-again'; again.textContent = '♪ pas de son ? clique ici';
+    again.addEventListener('click', () => { music.src = musicUrl(); });
+    bar.append(hint, again);
+
+    el.append(stage, sparkles, vignette, mark, close, bar, music);
     document.body.appendChild(el);
     egg = { el, timer: 0 };
     requestAnimationFrame(() => el.classList.add('open'));
@@ -718,29 +822,31 @@
       if (!egg || egg.el !== el || !list.length) return;
     }
 
-    let i = 0, side = 0, errors = 0;
-    const show = () => {
+    const phrases = shuffle([...PHRASES]);
+    let i = 0, p = 0, first = true, errors = 0, prev = null;
+
+    const next = async () => {
       if (!egg || egg.el !== el) return;
-      const src = list[i % list.length]; i++;
-      const s = slides[side];
-      const probe = new Image();
-      probe.onload = () => {
-        if (!egg || egg.el !== el) return;
-        errors = 0;
-        s.querySelector('img').src = src;
-        s.querySelector('.egg-bg').style.backgroundImage = `url("${src}")`;
-        slides[1 - side].classList.remove('on');
-        s.classList.add('on');
-        side = 1 - side;
-        egg.timer = setTimeout(show, SLIDE_MS);
-      };
-      probe.onerror = () => {
-        if (!egg || egg.el !== el || ++errors > list.length) return;
-        egg.timer = setTimeout(show, 0);
-      };
-      probe.src = src;
+      const r = Math.random();
+      const n = first ? 1 : (r < 0.4 ? 1 : r < 0.75 ? 2 : 3);
+      const srcs = Array.from({ length: n }, () => list[i++ % list.length]);
+      const pics = (await Promise.all(srcs.map(loadPic))).filter(Boolean);
+      if (!egg || egg.el !== el) return;
+      if (!pics.length) {
+        if (++errors > list.length) return;
+        egg.timer = setTimeout(next, 0);
+        return;
+      }
+      errors = 0;
+      const phrase = first ? EGG_TITLE : (Math.random() < 0.75 ? phrases[p++ % phrases.length] : '');
+      first = false;
+      const sc = buildScene(pics, phrase);
+      stage.appendChild(sc);
+      if (prev) { const old = prev; setTimeout(() => old.remove(), 700); }
+      prev = sc;
+      egg.timer = setTimeout(next, 2800 + Math.random() * 1400);
     };
-    show();
+    next();
   }
 
   function closeEgg() {
