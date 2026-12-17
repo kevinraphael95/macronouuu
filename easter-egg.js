@@ -90,7 +90,7 @@
     'Prof d’histoire, regarde ça !', 'Chapitre 1', 'Chapitre 2', 'Chapitre final', 'Interlude',
     'Entracte', 'Vive la France !', 'Fier d’être français', 'Liberté, égalité, fraternité ✦',
     'Allez les Bleus !', 'En marche !', 'Bleu, blanc, rouge', 'Paris, je t’aime', 'L’Élysée vous attend',
-    'Tour Eiffel ♥', 'Baguette power', 'Made in France', 'Bonjour, bonsoir', 'Salut les amis !',
+    'Baguette power', 'Made in France', 'Bonjour, bonsoir', 'Salut les amis !',
     'Coucou tout le monde !', 'Hey les gars', 'Yo la team', 'Salut à tous, c’est moi !',
     'Ce montage a été validé par ma grand-mère', 'Aucun pigeon n’a été blessé', 'Le pigeon approuve',
     'Ma grand-mère adore', 'Mon chat a validé le montage', 'Mon chien a regardé 2 secondes',
