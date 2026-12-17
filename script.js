@@ -663,7 +663,8 @@
     '2017 ✦ à jamais', 'Le regard qui tue', 'Vidéo dédiée à ma prof d’histoire', 'Épique !!!',
     'Bring me to life', 'Fan n°1 depuis 2017', 'Si tu lis ça, t’es un vrai',
     'Ça, c’est de la politique', 'xX_Macron_Forever_Xx', 'Plus fort que le temps',
-    'Au revoir, mais pas adieu...'
+    'Au revoir, mais pas adieu...', 'Attention, ça va être épique', 'La suite au prochain épisode',
+    'Regarde-moi en 480p', 'Mon montage préféré (le seul)', 'Charisme niveau 100'
   ];
   const FONTS = [
     "Impact, 'Arial Black', sans-serif",
@@ -674,45 +675,78 @@
   ];
   const TINTS = ['#ff3d81', '#3d7bff', '#9b3dff', '#ffb83d', '#22e6c4', '#ff5a36'];
   const TEXT_COLORS = ['#ffffff', '#ffeb3b', '#ff80ab', '#80d8ff', '#b9f6ca'];
-  const TEXT_FX = ['pop', 'slide', 'shake', 'rainbow', 'zoom'];
-  const PIC_FX = ['zoom', 'left', 'right', 'drop', 'spin'];
+  const TEXT_FX = ['pop', 'slide', 'shake', 'rainbow', 'zoom', 'bounce', 'glitch', 'flip'];
+  const TEXT_ST = ['', '', 'st-band', 'st-outline', 'st-wide', 'st-italic'];
+  const PIC_FX = ['zoom', 'left', 'right', 'drop', 'spin', 'flip', 'up', 'bounce', 'blur', 'swing', 'skew'];
+  const PIC_FRAMES = ['pf-white', 'pf-white', 'pf-polaroid', 'pf-neon', 'pf-none'];
+  const PIC_FILTERS = ['grayscale(1) contrast(1.15)', 'sepia(.8)', 'saturate(1.8) contrast(1.15)', 'contrast(1.2) brightness(1.1) hue-rotate(-15deg)'];
+  const INS = ['fade', 'circle', 'wipel', 'wiped', 'zoom', 'flip'];      // entrées de scène
+  const OUTS = ['fade', 'zoom', 'left', 'right', 'blur', 'spin'];        // sorties de scène
   const SPARKS = ['★', '✦', '♥', '♪', '✧'];
-  // Emplacements des photos (en % de l'écran) selon le nombre de photos et l'orientation
+  const SCENE_TYPES = [['single', 22], ['multi', 33], ['scatter', 10], ['full', 12], ['split', 10], ['burst', 8], ['text', 5]];
+  // Emplacements des photos (en % de l'écran) : plusieurs variantes selon le nombre de photos
   const LAYOUTS = {
     land: {
-      1: [{ l: 6, t: 6, w: 88, h: 88, r: 0 }],
-      2: [{ l: 3, t: 10, w: 46, h: 80, r: -3 }, { l: 51, t: 10, w: 46, h: 80, r: 3 }],
-      3: [{ l: 1, t: 10, w: 32, h: 70, r: -5 }, { l: 34, t: 22, w: 32, h: 70, r: 1 }, { l: 67, t: 10, w: 32, h: 70, r: 5 }]
+      1: [[{ l: 6, t: 6, w: 88, h: 88, r: 0 }]],
+      2: [[{ l: 3, t: 10, w: 46, h: 80, r: -3 }, { l: 51, t: 10, w: 46, h: 80, r: 3 }],
+          [{ l: 2, t: 8, w: 60, h: 84, r: -2 }, { l: 56, t: 30, w: 42, h: 60, r: 4 }],
+          [{ l: 40, t: 8, w: 58, h: 84, r: 2 }, { l: 2, t: 30, w: 36, h: 60, r: -4 }]],
+      3: [[{ l: 1, t: 10, w: 32, h: 70, r: -5 }, { l: 34, t: 22, w: 32, h: 70, r: 1 }, { l: 67, t: 10, w: 32, h: 70, r: 5 }],
+          [{ l: 2, t: 8, w: 56, h: 84, r: -2 }, { l: 60, t: 6, w: 38, h: 44, r: 3 }, { l: 60, t: 50, w: 38, h: 44, r: -3 }]],
+      4: [[{ l: 2, t: 4, w: 47, h: 45, r: -2 }, { l: 51, t: 4, w: 47, h: 45, r: 2 }, { l: 2, t: 51, w: 47, h: 45, r: 2 }, { l: 51, t: 51, w: 47, h: 45, r: -2 }]]
     },
     port: {
-      1: [{ l: 4, t: 8, w: 92, h: 84, r: 0 }],
-      2: [{ l: 8, t: 4, w: 84, h: 44, r: -3 }, { l: 8, t: 50, w: 84, h: 44, r: 3 }],
-      3: [{ l: 10, t: 2, w: 80, h: 31, r: -3 }, { l: 10, t: 34, w: 80, h: 31, r: 2 }, { l: 10, t: 66, w: 80, h: 31, r: -2 }]
+      1: [[{ l: 4, t: 8, w: 92, h: 84, r: 0 }]],
+      2: [[{ l: 8, t: 4, w: 84, h: 44, r: -3 }, { l: 8, t: 50, w: 84, h: 44, r: 3 }],
+          [{ l: 4, t: 3, w: 92, h: 58, r: -2 }, { l: 14, t: 60, w: 72, h: 36, r: 3 }]],
+      3: [[{ l: 10, t: 2, w: 80, h: 31, r: -3 }, { l: 10, t: 34, w: 80, h: 31, r: 2 }, { l: 10, t: 66, w: 80, h: 31, r: -2 }],
+          [{ l: 4, t: 2, w: 92, h: 48, r: -2 }, { l: 3, t: 52, w: 46, h: 44, r: 3 }, { l: 51, t: 52, w: 46, h: 44, r: -3 }]],
+      4: [[{ l: 3, t: 4, w: 46, h: 45, r: -2 }, { l: 51, t: 4, w: 46, h: 45, r: 2 }, { l: 3, t: 51, w: 46, h: 45, r: 2 }, { l: 51, t: 51, w: 46, h: 45, r: -2 }]]
     }
   };
 
+  // Toutes les photos qu'on peut trouver : article Wikipédia, catégorie Commons, et recherches Commons
   async function fetchMacronPhotos() {
     if (eggPhotos) return eggPhotos;
-    const api = (host, extra) => `https://${host}/w/api.php?action=query&prop=imageinfo&iiprop=url|mime&iiurlwidth=1280`
+    const api = (host, extra) => `https://${host}/w/api.php?action=query&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1280`
       + `&format=json&formatversion=2&origin=*&${extra}`;
+    const search = (term, off) => api('commons.wikimedia.org', 'generator=search&gsrnamespace=6&gsrlimit=50&gsroffset='
+      + off + '&gsrsearch=' + encodeURIComponent(term));
     const urls = [
-      api('fr.wikipedia.org', 'generator=images&gimlimit=max&titles=' + encodeURIComponent('Emmanuel Macron')),
-      api('commons.wikimedia.org', 'generator=categorymembers&gcmtype=file&gcmlimit=100&gcmtitle='
-        + encodeURIComponent('Category:Emmanuel Macron'))
+      { u: api('fr.wikipedia.org', 'generator=images&gimlimit=50&titles=' + encodeURIComponent('Emmanuel Macron')), sure: true },
+      { u: api('commons.wikimedia.org', 'generator=categorymembers&gcmtype=file&gcmlimit=50&gcmtitle='
+        + encodeURIComponent('Category:Emmanuel Macron')), sure: true }
     ];
-    const results = await Promise.allSettled(urls.map((u) => fetch(u).then((r) => r.json())));
+    [0, 50, 100, 150, 200, 250].forEach((off) => urls.push({ u: search('Emmanuel Macron', off), sure: false }));
+    const results = await Promise.allSettled(urls.map((x) => fetch(x.u).then((r) => r.json())));
     const found = new Set();
-    results.forEach((r) => {
+    results.forEach((r, idx) => {
       if (r.status !== 'fulfilled') return;
       ((r.value.query && r.value.query.pages) || []).forEach((pg) => {
         const ii = pg.imageinfo && pg.imageinfo[0];
         if (!ii || ii.mime !== 'image/jpeg' || BAD_FILE.test(pg.title)) return;
-        const src = ii.thumburl || ii.url;
+        if (!urls[idx].sure && !/macron/i.test(pg.title)) return; // les recherches : il faut « Macron » dans le nom
+        if (ii.width < 500 || ii.height < 400) return;
+        const src = ii.thumburl || (ii.width <= 2500 ? ii.url : null);
         if (src) found.add(src);
       });
     });
-    eggPhotos = shuffle([...found]);
+    eggPhotos = [...found];
     return eggPhotos;
+  }
+
+  // Pioche sans répétition : on épuise tout le paquet avant de le rebattre
+  function makeDeck(list) {
+    let deck = [], last = null;
+    return () => {
+      if (!deck.length) {
+        deck = shuffle([...list]);
+        const n = deck.length;
+        if (n > 1 && deck[n - 1] === last) { [deck[0], deck[n - 1]] = [deck[n - 1], deck[0]]; }
+      }
+      last = deck.pop();
+      return last;
+    };
   }
 
   const loadPic = (src) => new Promise((ok) => {
@@ -722,59 +756,124 @@
     im.src = src;
   });
 
-  // Une « scène » : fond flou teinté + 1 à 3 photos qui arrivent en effet + une phrase
-  function buildScene(pics, phrase) {
-    const port = innerHeight > innerWidth;
-    const cells = LAYOUTS[port ? 'port' : 'land'][pics.length];
-    const sc = document.createElement('div');
-    sc.className = 'egg-scene' + (Math.random() < 0.2 ? ' quake' : '');
+  const mkDiv = (cls) => { const d = document.createElement('div'); d.className = cls; return d; };
+  const wpick = (table) => {
+    let r = Math.random() * table.reduce((s, x) => s + x[1], 0);
+    for (const [k, w] of table) { if ((r -= w) < 0) return k; }
+    return table[0][0];
+  };
 
-    const bg = document.createElement('div'); bg.className = 'egg-bg';
-    bg.style.backgroundImage = `url("${pics[0].src}")`;
-    const tint = document.createElement('div'); tint.className = 'egg-tint';
-    tint.style.background = `linear-gradient(${Math.floor(Math.random() * 360)}deg, ${rand(TINTS)}, ${rand(TINTS)})`;
-    sc.append(bg, tint);
-
+  // Photos encadrées (blanc, polaroïd, néon, sans cadre), avec un effet d'arrivée chacune
+  function addFramed(sc, pics, cells) {
+    const frame = rand(PIC_FRAMES);
+    const neon = rand(TINTS);
     pics.forEach((im, i) => {
       const c = cells[i];
-      const cell = document.createElement('div'); cell.className = 'egg-cell';
+      const cell = mkDiv('egg-cell');
       cell.style.cssText = `left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;
-      const cw = innerWidth * c.w / 100 - 16, ch = innerHeight * c.h / 100 - 16;
+      const cw = innerWidth * c.w / 100 - 20, ch = innerHeight * c.h / 100 - 34;
       const k = Math.min(cw / im.naturalWidth, ch / im.naturalHeight, 1.6);
       const pic = document.createElement('img');
       pic.src = im.src; pic.alt = 'Emmanuel Macron';
-      pic.className = 'egg-pic fx-' + rand(PIC_FX);
+      pic.className = `egg-pic fx-${rand(PIC_FX)} ${frame}`;
       pic.style.width = Math.max(40, Math.round(im.naturalWidth * k)) + 'px';
       pic.style.setProperty('--r', (c.r + (Math.random() * 3 - 1.5)).toFixed(1) + 'deg');
+      pic.style.setProperty('--neon', neon);
       pic.style.animationDelay = (i * 0.18) + 's';
+      if (Math.random() < 0.25) pic.style.filter = rand(PIC_FILTERS);
       cell.appendChild(pic);
       sc.appendChild(cell);
     });
+  }
 
-    if (phrase) {
-      const t = document.createElement('div');
-      t.className = `egg-text pos-${rand(['top', 'bottom', 'bottom', 'mid'])} tx-${rand(TEXT_FX)}`;
-      t.textContent = phrase;
-      t.style.fontFamily = rand(FONTS);
-      t.style.color = rand(TEXT_COLORS);
-      t.style.setProperty('--tr', (Math.random() * 6 - 3).toFixed(1) + 'deg');
-      sc.appendChild(t);
+  function scatterCells(n, port) {
+    return Array.from({ length: n }, () => {
+      const w = port ? 50 + Math.random() * 25 : 30 + Math.random() * 16;
+      const h = port ? 26 + Math.random() * 12 : 36 + Math.random() * 18;
+      return { l: Math.random() * (100 - w), t: Math.random() * (100 - h), w, h, r: Math.random() * 24 - 12 };
+    });
+  }
+
+  function buildText(phrase, big) {
+    const pos = big ? 'mid' : rand(['top', 'bottom', 'bottom', 'mid', 'diag']);
+    const st = rand(TEXT_ST);
+    const t = mkDiv(`egg-text pos-${pos} tx-${rand(TEXT_FX)} ${st}${big ? ' big' : ''}`);
+    t.textContent = phrase;
+    t.style.fontFamily = rand(FONTS);
+    t.style.color = rand(TEXT_COLORS);
+    if (st === 'st-band') t.style.background = rand(TINTS);
+    t.style.setProperty('--tr', (Math.random() * 6 - 3).toFixed(1) + 'deg');
+    return t;
+  }
+
+  // Une « scène » : photos + fond + décor + phrase. Renvoie { el, ms } (ms = durée avant la suivante)
+  function buildScene(type, pics, phrase) {
+    const port = innerHeight > innerWidth;
+    const o = port ? 'port' : 'land';
+    const sc = mkDiv('egg-scene' + (Math.random() < 0.2 ? ' quake' : ''));
+    let ms = 2800 + Math.random() * 1400;
+
+    const tint = mkDiv('egg-tint');
+    tint.style.background = `linear-gradient(${Math.floor(Math.random() * 360)}deg, ${rand(TINTS)}, ${rand(TINTS)})`;
+
+    if (type === 'full' || type === 'split' || type === 'burst') {
+      if (type === 'full') {
+        const f = mkDiv('egg-full');
+        f.style.backgroundImage = `url("${pics[0].src}")`;
+        f.style.transformOrigin = rand(['20% 20%', '80% 30%', '50% 85%', 'center']);
+        sc.appendChild(f);
+      } else if (type === 'split') {
+        const s = mkDiv('egg-split' + (port ? ' col' : ''));
+        pics.forEach((im, i) => {
+          const d = document.createElement('div');
+          d.style.backgroundImage = `url("${im.src}")`;
+          d.style.setProperty(port ? '--sx' : '--sy', i % 2 ? '100%' : '-100%');
+          d.style.animationDelay = (i * 0.12) + 's';
+          s.appendChild(d);
+        });
+        sc.appendChild(s);
+      } else {
+        pics.forEach((im, i) => {
+          const b = mkDiv('egg-blip');
+          b.style.backgroundImage = `url("${im.src}")`;
+          b.style.animationDelay = (i * 0.35) + 's';
+          sc.appendChild(b);
+        });
+        ms = pics.length * 350 + 900;
+      }
+      tint.style.opacity = '.3';
+      sc.appendChild(tint);
+    } else {
+      const bg = mkDiv('egg-bg ' + rand(['', '', 'bg-bw', 'bg-sepia', 'bg-hue']));
+      bg.style.backgroundImage = `url("${pics[0].src}")`;
+      bg.style.setProperty('--h', Math.floor(Math.random() * 360) + 'deg');
+      sc.append(bg, tint);
+      if (type === 'single') addFramed(sc, pics, rand(LAYOUTS[o][1]));
+      else if (type === 'multi') addFramed(sc, pics, rand(LAYOUTS[o][pics.length] || LAYOUTS[o][1]));
+      else if (type === 'scatter') addFramed(sc, pics, scatterCells(pics.length, port));
+      else if (type === 'text') ms = 2300;
     }
-    if (Math.random() < 0.45) {
-      const fl = document.createElement('div'); fl.className = 'egg-flash';
-      sc.appendChild(fl);
-    }
-    return sc;
+
+    // Décor au hasard : fuite de lumière, lignes VHS, bandes de cinéma
+    shuffle(['leak', 'scan', 'bars', 'none', 'none']).slice(0, Math.random() < 0.5 ? 1 : 2).forEach((d) => {
+      if (d === 'none') return;
+      const x = mkDiv('egg-deco deco-' + d);
+      x.style.setProperty('--lx', Math.floor(Math.random() * 100) + '%');
+      x.style.setProperty('--ly', Math.floor(Math.random() * 100) + '%');
+      sc.appendChild(x);
+    });
+
+    if (phrase) sc.appendChild(buildText(phrase, type === 'text'));
+    if (Math.random() < 0.45) sc.appendChild(mkDiv('egg-flash'));
+    return { el: sc, ms };
   }
 
   async function openEgg() {
     if (egg) return;
-    const el = document.createElement('div');
-    el.className = 'egg';
+    const el = mkDiv('egg');
+    const stage = mkDiv('egg-stage');
 
-    const stage = document.createElement('div'); stage.className = 'egg-stage';
-
-    const sparkles = document.createElement('div'); sparkles.className = 'egg-sparkles';
+    const sparkles = mkDiv('egg-sparkles');
     for (let i = 0; i < 18; i++) {
       const s = document.createElement('span');
       s.textContent = rand(SPARKS);
@@ -784,10 +883,10 @@
       s.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
       sparkles.appendChild(s);
     }
-    const vignette = document.createElement('div'); vignette.className = 'egg-vignette';
+    const vignette = mkDiv('egg-vignette');
 
-    const mark = document.createElement('div');
-    mark.className = 'egg-mark'; mark.textContent = 'montage by xX_FanDeMacron_Xx ✦ 2005';
+    const mark = mkDiv('egg-mark');
+    mark.textContent = 'montage by xX_FanDeMacron_Xx ✦ 2005';
 
     const close = document.createElement('button');
     close.className = 'egg-close'; close.type = 'button'; close.textContent = '✕';
@@ -802,7 +901,7 @@
     const musicUrl = () => `https://www.youtube.com/embed/${MUSIC_ID}?autoplay=1&loop=1&playlist=${MUSIC_ID}&rel=0&r=${Date.now()}`;
     music.src = musicUrl();
 
-    const bar = document.createElement('div'); bar.className = 'egg-bar';
+    const bar = mkDiv('egg-bar');
     const hint = document.createElement('span'); hint.textContent = 'Échap pour fermer';
     const again = document.createElement('button');
     again.type = 'button'; again.className = 'egg-again'; again.textContent = '♪ pas de son ? clique ici';
@@ -822,29 +921,53 @@
       if (!egg || egg.el !== el || !list.length) return;
     }
 
+    const draw = makeDeck(list);
     const phrases = shuffle([...PHRASES]);
-    let i = 0, p = 0, first = true, errors = 0, prev = null;
+    let p = 0, first = true, prev = null, lastType = '', errors = 0;
 
     const next = async () => {
       if (!egg || egg.el !== el) return;
-      const r = Math.random();
-      const n = first ? 1 : (r < 0.4 ? 1 : r < 0.75 ? 2 : 3);
-      const srcs = Array.from({ length: n }, () => list[i++ % list.length]);
-      const pics = (await Promise.all(srcs.map(loadPic))).filter(Boolean);
-      if (!egg || egg.el !== el) return;
+      let type = first ? 'single' : wpick(SCENE_TYPES);
+      while (!first && type === lastType) type = wpick(SCENE_TYPES);
+      const sizes = {
+        single: 1, full: 1, text: 1,
+        multi: 2 + Math.floor(Math.random() * 3), scatter: 3 + Math.floor(Math.random() * 3),
+        split: 2 + Math.floor(Math.random() * 2), burst: 4 + Math.floor(Math.random() * 2)
+      };
+      let n = Math.min(sizes[type], list.length);
+      if (n < 2 && ['multi', 'scatter', 'split', 'burst'].includes(type)) type = 'single';
+
+      const pics = [];
+      for (let round = 0; round < 4 && pics.length < n; round++) {
+        const got = await Promise.all(Array.from({ length: n - pics.length }, () => loadPic(draw())));
+        got.forEach((g) => { if (g) pics.push(g); });
+        if (!egg || egg.el !== el) return;
+      }
       if (!pics.length) {
-        if (++errors > list.length) return;
-        egg.timer = setTimeout(next, 0);
+        if (++errors > 3) return;
+        egg.timer = setTimeout(next, 500);
         return;
       }
       errors = 0;
-      const phrase = first ? EGG_TITLE : (Math.random() < 0.75 ? phrases[p++ % phrases.length] : '');
-      first = false;
-      const sc = buildScene(pics, phrase);
-      stage.appendChild(sc);
-      if (prev) { const old = prev; setTimeout(() => old.remove(), 700); }
+
+      const phrase = first ? EGG_TITLE
+        : (type === 'text' || Math.random() < 0.7 ? phrases[p++ % phrases.length] : '');
+      const { el: sc, ms } = buildScene(type, pics, phrase);
+
+      // Transition : la nouvelle scène arrive par-dessus, ou l'ancienne part et dévoile la nouvelle
+      if (prev && Math.random() < 0.45) {
+        sc.classList.add('in-none');
+        stage.insertBefore(sc, prev);
+        prev.classList.add('out-' + rand(OUTS));
+      } else {
+        sc.classList.add('in-' + (first ? 'fade' : rand(INS)));
+        stage.appendChild(sc);
+      }
+      if (prev) { const old = prev; setTimeout(() => old.remove(), 900); }
       prev = sc;
-      egg.timer = setTimeout(next, 2800 + Math.random() * 1400);
+      first = false;
+      lastType = type;
+      egg.timer = setTimeout(next, ms);
     };
     next();
   }
