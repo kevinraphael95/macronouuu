@@ -572,7 +572,7 @@
     ]).then(async ([wp, quote]) => {
       const strong = wp && wp.t && wp.w >= 3;
       // Citation : une fois sur deux si elle existe, toujours si le fait Wikipédia est faible
-      if (quote && (!strong || Math.random() < 0.5)) return { text: '', quote };
+      if (quote) return { text: '', quote };
       if (strong) return { text: wp.t, quote: '' };
       // Repli Wikidata, seulement si nécessaire (évite une requête SPARQL de plus)
       const wd = await wikidataFacts(d, qid).catch(() => []);
