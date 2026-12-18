@@ -556,7 +556,10 @@
         .filter((l) => l.length >= 30 && l.length <= 220 && !l.startsWith('=')
           && !/^(source|cité|in |dans |discours|extrait|voir|notes?|références?|liens?|sur\b)/i.test(l)
           && !/\b(wikipédia|wikiquote|ISBN|p\.\s*\d+)/i.test(l)
-          && !/\([^)]*\b\d{4}\b[^)]*\)/.test(l)   // écarte les lignes biographiques ou sourcées avec des dates
+          && !/\b\d{4}\b/.test(l)                 // les lignes de contexte / de source contiennent une année
+          && !/^(en|au|à|lors|pendant|après|avant|devant|interview|entretien|discours|déclaration)\b/i.test(l)
+          && !/\b(au sujet|à propos|à l['’]occasion|lors d|propos (tenus|rapportés)|selon|cité par|rapporté)/i.test(l)
+          && l.split(/\s+/).length >= 6           // une citation n'est pas un fragment
           && !/\b(est|était|fut) (un|une|le|la|l['’])/i.test(l.slice(0, 80))); // écarte les définitions
       return lines.length ? rand(lines) : '';
     } catch (e) {
