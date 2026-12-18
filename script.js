@@ -12,7 +12,8 @@
    ORGANISATION DU FICHIER
    -----------------------
    1. DONNÉES       La liste des dirigeants, lue depuis dirigeants.js.
-   2. ÉTAT          Scores, historique, filtre (sauvegardés dans le navigateur).
+   2. ÉTAT          Scores, historique, filtre, cache des photos : tout est
+                    sauvegardé dans UNE seule clé localStorage : « macronduel ».
    3. PHOTOS        Recherche de la photo sur Wikipédia + cache.
    4. OUTILS        Filtres, tirage au hasard.
    5. AFFICHAGE     Cartes, compteurs, historique, FAITS (voir ci-dessous).
@@ -67,20 +68,35 @@
   // ============================================================
   // 2. ÉTAT + SAUVEGARDE
   // ============================================================
-  const KEY = 'macron-duel:v1';
+  // Une seule clé localStorage : « macronduel » = { res, hist, filter, img }
+  // (img = cache des photos, voir section 3).
+  // Au premier passage, les anciennes clés (macron-duel:v1 et macron-duel:img:v5)
+  // sont migrées dans la nouvelle, puis supprimées.
+  const KEY = 'macronduel';
   let res = {};      // nom -> 'W' (Macron préféré) | 'L' (l'autre préféré)
   let hist = [];     // ordre des choix, pour « Annuler »
   let filter = 'wiki';
+  let imgStore = {}; // cache des photos : nom -> [url ou 0, titre, extrait, id Wikidata] | 0 (page introuvable)
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && typeof s === 'object') {
-      res = s.res || {};
-      hist = Array.isArray(s.hist) ? s.hist : [];
-      filter = (s.w && typeof s.filter === 'string') ? s.filter : 'wiki';
+    let s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!s || typeof s !== 'object') { // migration des anciennes clés
+      const old = JSON.parse(localStorage.getItem('macron-duel:v1') || 'null') || {};
+      s = {
+        res: old.res,
+        hist: old.hist,
+        filter: old.w ? old.filter : 'wiki',
+        img: JSON.parse(localStorage.getItem('macron-duel:img:v5') || '{}') || {}
+      };
+      localStorage.setItem(KEY, JSON.stringify(s));
+      ['macron-duel:v1', 'macron-duel:img:v5'].forEach((k) => localStorage.removeItem(k));
     }
+    res = s.res || {};
+    hist = Array.isArray(s.hist) ? s.hist : [];
+    filter = typeof s.filter === 'string' ? s.filter : 'wiki';
+    imgStore = s.img || {};
   } catch (e) { /* ignoré */ }
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify({ res, hist, filter, w: 1 })); } catch (e) { /* ignoré */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ res, hist, filter, img: imgStore })); } catch (e) { /* ignoré */ }
   };
 
   let cur = null;          // l'adversaire affiché
@@ -98,10 +114,7 @@
   // ============================================================
   // Pour chaque dirigeant on cherche son article sur Wikipédia (nom + fonction + pays)
   // et on prend l'image principale de l'article, plus son identifiant Wikidata.
-  // Résultat gardé en cache dans le navigateur.
-  const IMG_KEY = 'macron-duel:img:v5';
-  let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page, extrait, id Wikidata]  |  0 (page introuvable)
-  try { imgStore = JSON.parse(localStorage.getItem(IMG_KEY) || '{}') || {}; } catch (e) { imgStore = {}; }
+  // Résultat gardé en cache dans le navigateur (imgStore, sauvegardé par save()).
   const imgMem = new Map(); // nom -> Promise
 
   // Renvoie { src (ou 0), title, extract, qid }, ou null (page introuvable), ou undefined (erreur réseau)
@@ -146,7 +159,7 @@
       p = fetchPhoto(d).then((r) => {
         if (r === undefined) { imgMem.delete(d.n); return null; } // erreur : pas de cache
         imgStore[d.n] = r ? [r.src, r.title, r.extract, r.qid] : 0;
-        try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
+        save();
         return r;
       });
     }
@@ -640,7 +653,7 @@
       };
       img.onerror = () => {
         delete imgStore[d.n]; imgMem.delete(d.n);
-        try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
+        save();
       };
       img.src = found.src;
     });
