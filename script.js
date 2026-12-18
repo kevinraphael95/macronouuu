@@ -21,10 +21,10 @@
 
    LES FAITS AFFICHÉS SUR L'ADVERSAIRE
    -----------------------------------
-   Plusieurs sources, on garde le plus marquant :
-   - Wikidata : âge d'arrivée au pouvoir, durée, fin de règne, mort… comparés à Macron.
-   - Wikipédia : la phrase de l'article qui contient le plus de mots forts
+   - Wikipédia (prioritaire) : la phrase de l'article qui contient le plus de mots forts
      (guerre, assassiné, exil, réforme…). Les mots sont dans MOTS_FORTS.
+   - Wikidata (repli, si aucune phrase Wikipédia n'est marquante) : fin de règne,
+     mort, cause et lieu du décès, enfants, lieu de naissance.
    - Wikiquote : une citation, affichée en plus quand il y en a une.
 
    L'EASTER EGG (↑ ↑ ↓ ↓ ← → ← →) est dans easter-egg.js + easter-egg.css.
@@ -60,8 +60,6 @@
     n: 'Emmanuel Macron', p: 'France', f: 'Président de la République', t: 'depuis 2017',
     y: 2017, k: 'c', macron: true, q: '=Emmanuel Macron'
   };
-  const MACRON_AGE = 39; // âge à son arrivée au pouvoir (né en 1977, élu en 2017)
-  const THIS_YEAR = new Date().getFullYear();
 
   // ============================================================
   // 2. ÉTAT + SAUVEGARDE
@@ -400,33 +398,10 @@
     OPTIONAL { ?p p:P39 ?st . ?st pq:P1534 ?end }
     ${LABELS} } LIMIT 20`;
 
-  // Durée au pouvoir en années (ou null si on ne sait pas)
-  function termLen(d) {
-    if (!d.y) return null;
-    let end = d.y2;
-    if (end === undefined || end === null) {
-      if (d.t && /^depuis/i.test(d.t)) end = THIS_YEAR;
-      else {
-        const m = !/av\./i.test(d.t || '') && /(\d{3,4})\D+(\d{3,4})/.exec(d.t || '');
-        end = m ? +m[2] : null;
-      }
-    }
-    if (end === null || end < d.y) return null;
-    return end - d.y;
-  }
-
+  // Faits de repli (utilisés seulement si Wikipédia n'a pas de phrase marquante)
   async function wikidataFacts(d, qid) {
     const out = [];
     const add = (w, t) => out.push({ w, t });
-
-    // Durée au pouvoir : pas besoin de Wikidata
-    const len = termLen(d);
-    const macLen = THIS_YEAR - MACRON.y;
-    if (len !== null) {
-      if (len >= 25) add(8, `${len} ans au pouvoir (Macron : ${macLen} ans).`);
-      else if (len <= 1) add(6, `Moins de 2 ans au pouvoir (Macron : ${macLen} ans).`);
-      else add(2, `${len} ans au pouvoir (Macron : ${macLen} ans).`);
-    }
 
     if (!qid || !/^Q\d+$/.test(qid)) return out;
     const rows = await sparql(personQuery(qid));
@@ -442,15 +417,6 @@
     const kids = parseInt((first('kids') || {}).value, 10);
     const deathAge = birthY !== null && deathY !== null ? deathY - birthY : null;
     const natural = /naturel|natural|vieillesse/i;
-
-    // Âge d'arrivée au pouvoir
-    if (birthY !== null && d.y) {
-      const a = d.y - birthY;
-      if (a >= 12 && a <= 95) {
-        const w = a <= 30 || a >= 70 ? 8 : 2;
-        add(w, `Arrivé au pouvoir à ${a} ans (Macron : ${MACRON_AGE} ans).`);
-      }
-    }
 
     // Fin de règne
     if (end && !/^(fin du mandat|expiration|end of term)/i.test(end)) {
@@ -555,10 +521,13 @@
       safe(wikipediaFact(found.title), null),
       safe(wikiquote(found.title), '')
     ]).then(([wd, wp, quote]) => {
-      const cands = wd.slice();
-      if (wp && wp.t) cands.push({ w: wp.w, t: wp.t });
-      cands.sort((a, b) => (b.w + Math.random() * 2) - (a.w + Math.random() * 2));
-      return { text: cands.length ? cands[0].t : '', quote };
+      let text = '';
+      if (wp && wp.t && wp.w >= 3) text = wp.t;           // phrase Wikipédia marquante : prioritaire
+      else if (wd.length) {                                // sinon repli Wikidata (fin de règne, mort…)
+        wd.sort((a, b) => (b.w + Math.random() * 2) - (a.w + Math.random() * 2));
+        text = wd[0].t;
+      } else if (wp && wp.t) text = wp.t;                  // sinon phrase Wikipédia faible
+      return { text, quote };
     });
     factMem.set(d.n, p);
     return p;
