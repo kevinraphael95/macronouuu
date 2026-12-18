@@ -21,11 +21,14 @@
 
    LES FAITS AFFICHÉS SUR L'ADVERSAIRE
    -----------------------------------
-   - Wikipédia (prioritaire) : la phrase de l'article qui contient le plus de mots forts
-     (guerre, assassiné, exil, réforme…). Les mots sont dans MOTS_FORTS.
-   - Wikidata (repli, si aucune phrase Wikipédia n'est marquante) : fin de règne,
-     mort, cause et lieu du décès, enfants, lieu de naissance.
-   - Wikiquote : une citation, affichée en plus quand il y en a une.
+   Chaque carte affiche UN élément : un fait OU une citation (au hasard).
+   - Wikipédia (prioritaire) : la phrase de l'article qui parle de la personne et
+     contient le plus de mots forts (guerre, assassiné, exil, réforme…). Voir MOTS_FORTS.
+   - Wikiquote : une citation, via le lien exact donné par Wikidata. Choisie une fois
+     sur deux quand elle existe, toujours si le fait Wikipédia est faible.
+   - Wikidata (repli, seulement si besoin) : fin de règne (mort en fonction, renversé,
+     abdication, exil…), mort, cause et lieu du décès, enfants, lieu de naissance.
+   Les faits sont préchargés en même temps que les photos : la carte les trouve prêts.
 
    L'EASTER EGG (↑ ↑ ↓ ↓ ← → ← →) est dans easter-egg.js + easter-egg.css.
 
@@ -157,6 +160,7 @@
   const $ = (id) => document.getElementById(id);
   const duelEl = $('duel'), filterEl = $('filter'), historyEl = $('history');
   const plural = (n, s, p) => `${n} ${n > 1 ? p : s}`;
+  const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
   function matches(d, f) {
     if (f === 'all') return true;
@@ -168,13 +172,18 @@
   }
   const available = () => D.filter((d) => !res[d.n] && matches(d, filter));
 
-  // Garde 2 adversaires d'avance et demande leur photo tout de suite
+  // Photo + faits demandés d'avance : la carte les trouve prêts à l'affichage
+  function prefetch(d) {
+    getPhoto(d).then((found) => { if (found && !d.macron) getFacts(d, found); });
+  }
+
+  // Garde 2 adversaires d'avance et demande leur photo et leurs faits tout de suite
   function refillQueue(avail) {
     const pool = avail.filter((d) => d !== cur && !queue.includes(d));
     while (queue.length < 2 && pool.length) {
       queue.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     }
-    queue.forEach(getPhoto);
+    queue.forEach(prefetch);
   }
 
   function pick() {
@@ -268,9 +277,9 @@
   }
 
   const QUEUE_SIZE = 40;               // dirigeants gardés d'avance
+  const PREFETCH_SIZE = 8;             // dont ceux dont on précharge déjà photo + faits
   const pending = new Set();           // pays en cours de chargement
   const isFree = (d) => !res[d.n] && !(cur && cur.n === d.n) && !wikiQueue.some((x) => x.n === d.n);
-  const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
   // Ajoute UN dirigeant à la file, d'un pays qui n'y est pas déjà (variété maximale)
   async function loadOne() {
@@ -306,7 +315,11 @@
         used.add(c.name); // ce pays n'a rien donné : on en essaie un autre
       }
     }
-    if (d && isFree(d)) { wikiQueue.push(d); return 1; }
+    if (d && isFree(d)) {
+      wikiQueue.push(d);
+      if (wikiQueue.length <= PREFETCH_SIZE) prefetch(d); // photo + faits tout de suite
+      return 1;
+    }
     return 0;
   }
 
@@ -318,7 +331,7 @@
     return wikiQueue.length ? wikiQueue.splice(i, 1)[0] : null;
   }
 
-  // Garde 40 dirigeants d'avance (4 requêtes en parallèle) et demande les premières photos
+  // Garde 40 dirigeants d'avance (4 requêtes en parallèle) et précharge les premiers
   function topUp() {
     if (refilling) return;
     refilling = true;
@@ -329,7 +342,7 @@
           const need = Math.min(4, QUEUE_SIZE - wikiQueue.length);
           const got = await Promise.all(Array.from({ length: need }, loadOne));
           if (!got.some(Boolean)) fails++;
-          wikiQueue.slice(0, 4).forEach(getPhoto);
+          wikiQueue.slice(0, PREFETCH_SIZE).forEach(prefetch);
         }
       } finally { refilling = false; }
     })();
@@ -357,7 +370,7 @@
     macronLeft = false;
     if (cur) wikiSeen.set(cur.n, cur);
     render();
-    wikiQueue.slice(0, 4).forEach(getPhoto);
+    wikiQueue.slice(0, PREFETCH_SIZE).forEach(prefetch);
     topUp();
   }
 
@@ -384,11 +397,10 @@
   }
 
   // ------------------------------------------------------------
-  // FAITS : on récolte des candidats de plusieurs sources, chacun avec un poids,
-  // et on garde le plus marquant (un peu de hasard pour varier).
+  // FAITS : Wikipédia d'abord, Wikiquote en alternative, Wikidata en repli.
   // ------------------------------------------------------------
 
-  // --- Source 1 : Wikidata (comparable à Macron) ---
+  // --- Source 1 : Wikidata (repli) ---
   const personQuery = (qid) => `SELECT ?birth ?death ?bplaceLabel ?dplaceLabel ?causeLabel ?mannerLabel ?endLabel ?kids WHERE {
     VALUES ?p { wd:${qid} }
     OPTIONAL { ?p wdt:P569 ?birth } OPTIONAL { ?p wdt:P570 ?death }
@@ -420,7 +432,7 @@
 
     // Fin de règne
     if (end && !/^(fin du mandat|expiration|end of term)/i.test(end)) {
-      if (/décès|mort|death/i.test(end)) add(4, 'Mort au pouvoir.');
+      if (/décès|mort|death/i.test(end)) add(8, 'Mort au pouvoir.');
       else add(/démission|resignation/i.test(end) ? 5 : 9, `Fin de règne : ${end}.`);
     }
 
@@ -434,7 +446,7 @@
 
     // Famille et naissance
     if (!isNaN(kids) && kids >= 6) add(7, `${kids} enfants.`);
-    if (bplace) add(1, `Né à ${bplace}.`);
+    if (bplace) add(0, `Né à ${bplace}.`);
 
     return out;
   }
@@ -447,9 +459,9 @@
     /révolution|indépendance|proclam|fonde|abolit|réforme|instaure|dictat/i,
     /scandale|corrompu|condamné|procès|attentat|survit|tentative/i
   ];
-  const MOTS_FADES = /épouse|se marie|mariage|enfants|fils de|fille de|naît|né le|baptis|inhum/i;
+  const MOTS_FADES = /épouse|se marie|mariage|enfants|fils de|fille de|naît|né le|baptis|inhum|son père|sa mère|son frère|sa sœur|successeur|prédécesseur|dynastie|famille|héritier|après sa mort|à sa mort/i;
 
-  async function wikipediaFact(title) {
+  async function wikipediaFact(title, name) {
     const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain'
       + '&redirects=1&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
     const ctrl = new AbortController();
@@ -468,14 +480,25 @@
         });
       });
       if (!sentences.length) return null;
+
+      // On ne garde que les phrases qui parlent de la personne elle-même
+      const parts = (name || '').replace(/\(.*?\)/g, '').split(/\s+/).filter((w) => /^\p{Lu}/u.test(w));
+      const surname = (parts[parts.length - 1] || '').toLowerCase();
+      const about = (x) => (surname.length > 2 && x.toLowerCase().includes(surname))
+        || /^(il|elle|le roi|la reine|l['’]empereur|l['’]impératrice|le président|le pape|le sultan|le tsar|le shah)\b/i.test(x);
+
       let best = null, bestScore = -1;
       sentences.forEach((x) => {
+        if (!about(x)) return;                          // hors sujet : écartée
         let s = MOTS_FORTS.reduce((acc, re) => acc + (re.test(x) ? 3 : 0), 0);
-        if (s && /\b\d{3,4}\b/.test(x)) s += 1;   // un fait daté est plus parlant
-        if (MOTS_FADES.test(x)) s -= 2;
-        s += Math.random() * 0.9;                 // départage les ex æquo
+        if (s && /\b\d{3,4}\b/.test(x)) s += 1;         // un fait daté est plus parlant
+        if (MOTS_FADES.test(x)) s -= 3;
+        const caps = (x.match(/\s\p{Lu}\p{L}+/gu) || []).length;
+        if (caps > 5) s -= 2;                           // pleine de noms propres : souvent un détail annexe
+        s += Math.random() * 0.9;                       // départage les ex æquo
         if (s > bestScore) { bestScore = s; best = x; }
       });
+      if (!best) return null;
       return { w: Math.max(0, Math.min(9, Math.floor(bestScore))), t: best };
     } catch (e) {
       return null;
@@ -484,8 +507,23 @@
     }
   }
 
-  // --- Source 3 : Wikiquote, une citation (en bonus) ---
-  async function wikiquote(title) {
+  // --- Source 3 : Wikiquote, via le lien exact donné par Wikidata ---
+  async function wikiquoteTitle(qid) {
+    if (!qid || !/^Q\d+$/.test(qid)) return '';
+    const url = 'https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=frwikiquote'
+      + '&format=json&origin=*&ids=' + qid;
+    try {
+      const r = await fetch(url);
+      if (!r.ok) return '';
+      const j = await r.json();
+      const e = j.entities && j.entities[qid];
+      return (e && e.sitelinks && e.sitelinks.frwikiquote && e.sitelinks.frwikiquote.title) || '';
+    } catch (e) { return ''; }
+  }
+
+  async function wikiquote(qid) {
+    const title = await wikiquoteTitle(qid);
+    if (!title) return '';
     const url = 'https://fr.wikiquote.org/w/api.php?action=query&prop=extracts&explaintext=1'
       + '&redirects=1&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
     const ctrl = new AbortController();
@@ -496,12 +534,11 @@
       const j = await r.json();
       const pg = j.query && j.query.pages && j.query.pages[0];
       if (!pg || pg.missing || !pg.extract) return '';
-      const parts = pg.extract.split(/\n==/);
-      if (parts.length < 2) return '';                 // pas de section de citations
-      const lines = parts.slice(1).join('\n==').split('\n')
+      const lines = pg.extract.split('\n')
         .map((l) => l.trim().replace(/^[«"“]\s*|\s*[»"”]$/g, ''))
         .filter((l) => l.length >= 30 && l.length <= 220 && !l.startsWith('=')
-          && !/^(source|cité|in |dans |discours|extrait|voir|notes?|références?|liens?)\b/i.test(l));
+          && !/^(source|cité|in |dans |discours|extrait|voir|notes?|références?|liens?|sur\b)/i.test(l)
+          && !/\b(wikipédia|wikiquote|ISBN|p\.\s*\d+)/i.test(l));
       return lines.length ? rand(lines) : '';
     } catch (e) {
       return '';
@@ -510,24 +547,27 @@
     }
   }
 
-  // Assemble tout, une seule fois par dirigeant
+  // Assemble tout, une seule fois par dirigeant : un fait OU une citation
   const factMem = new Map(); // nom -> Promise<{ text, quote }>
 
   function getFacts(d, found) {
     if (factMem.has(d.n)) return factMem.get(d.n);
-    const safe = (p, fallback) => p.catch(() => fallback);
+    const qid = d.qid || found.qid;
     const p = Promise.all([
-      safe(wikidataFacts(d, d.qid || found.qid), []),
-      safe(wikipediaFact(found.title), null),
-      safe(wikiquote(found.title), '')
-    ]).then(([wd, wp, quote]) => {
-      let text = '';
-      if (wp && wp.t && wp.w >= 3) text = wp.t;           // phrase Wikipédia marquante : prioritaire
-      else if (wd.length) {                                // sinon repli Wikidata (fin de règne, mort…)
+      wikipediaFact(found.title, d.n).catch(() => null),
+      wikiquote(qid).catch(() => '')
+    ]).then(async ([wp, quote]) => {
+      const strong = wp && wp.t && wp.w >= 3;
+      // Citation : une fois sur deux si elle existe, toujours si le fait Wikipédia est faible
+      if (quote && (!strong || Math.random() < 0.5)) return { text: '', quote };
+      if (strong) return { text: wp.t, quote: '' };
+      // Repli Wikidata, seulement si nécessaire (évite une requête SPARQL de plus)
+      const wd = await wikidataFacts(d, qid).catch(() => []);
+      if (wd.length) {
         wd.sort((a, b) => (b.w + Math.random() * 2) - (a.w + Math.random() * 2));
-        text = wd[0].t;
-      } else if (wp && wp.t) text = wp.t;                  // sinon phrase Wikipédia faible
-      return { text, quote };
+        return { text: wd[0].t, quote: '' };
+      }
+      return { text: (wp && wp.t) || '', quote: '' };
     });
     factMem.set(d.n, p);
     return p;
@@ -572,12 +612,11 @@
       if (!d.macron) {
         getFacts(d, found).then((f) => {
           if (!c.isConnected) return;
-          an.textContent = f.text || keyFacts(found.extract);
           if (f.quote) {
-            const q = document.createElement('div');
-            q.textContent = `« ${f.quote} »`;
-            q.style.cssText = 'margin-top:.6em;font-style:italic;opacity:.85';
-            an.appendChild(q);
+            an.textContent = `« ${f.quote} »`;
+            an.style.fontStyle = 'italic';
+          } else {
+            an.textContent = f.text || keyFacts(found.extract);
           }
         });
       }
