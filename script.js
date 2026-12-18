@@ -15,9 +15,17 @@
    2. ÉTAT          Scores, historique, filtre (sauvegardés dans le navigateur).
    3. PHOTOS        Recherche de la photo sur Wikipédia + cache.
    4. OUTILS        Filtres, tirage au hasard.
-   5. AFFICHAGE     Cartes, compteurs, historique.
+   5. AFFICHAGE     Cartes, compteurs, historique, FAITS (voir ci-dessous).
    6. ACTIONS       Choisir, passer, annuler, réinitialiser.
    7. ÉVÉNEMENTS    Clavier et boutons.
+
+   LES FAITS AFFICHÉS SUR L'ADVERSAIRE
+   -----------------------------------
+   Plusieurs sources, on garde le plus marquant :
+   - Wikidata : âge d'arrivée au pouvoir, durée, fin de règne, mort… comparés à Macron.
+   - Wikipédia : la phrase de l'article qui contient le plus de mots forts
+     (guerre, assassiné, exil, réforme…). Les mots sont dans MOTS_FORTS.
+   - Wikiquote : une citation, affichée en plus quand il y en a une.
 
    L'EASTER EGG (↑ ↑ ↓ ↓ ← → ← →) est dans easter-egg.js + easter-egg.css.
 
@@ -52,6 +60,8 @@
     n: 'Emmanuel Macron', p: 'France', f: 'Président de la République', t: 'depuis 2017',
     y: 2017, k: 'c', macron: true, q: '=Emmanuel Macron'
   };
+  const MACRON_AGE = 39; // âge à son arrivée au pouvoir (né en 1977, élu en 2017)
+  const THIS_YEAR = new Date().getFullYear();
 
   // ============================================================
   // 2. ÉTAT + SAUVEGARDE
@@ -86,17 +96,18 @@
   // 3. PHOTOS (API de Wikipédia)
   // ============================================================
   // Pour chaque dirigeant on cherche son article sur Wikipédia (nom + fonction + pays)
-  // et on prend l'image principale de l'article. Résultat gardé en cache dans le navigateur.
-  const IMG_KEY = 'macron-duel:img:v4';
-  let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page]  |  0 (page introuvable)
+  // et on prend l'image principale de l'article, plus son identifiant Wikidata.
+  // Résultat gardé en cache dans le navigateur.
+  const IMG_KEY = 'macron-duel:img:v5';
+  let imgStore = {};   // nom -> [url de la photo ou 0, titre de la page, extrait, id Wikidata]  |  0 (page introuvable)
   try { imgStore = JSON.parse(localStorage.getItem(IMG_KEY) || '{}') || {}; } catch (e) { imgStore = {}; }
   const imgMem = new Map(); // nom -> Promise
 
-  // Renvoie { src (ou 0), title, extract }, ou null (page introuvable), ou undefined (erreur réseau)
+  // Renvoie { src (ou 0), title, extract, qid }, ou null (page introuvable), ou undefined (erreur réseau)
   async function fetchPhoto(d) {
     const exact = d.q && d.q[0] === '=';
-    const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500'
-      + '&exintro=1&explaintext=1&exsentences=5&redirects=1&format=json&formatversion=2&origin=*'
+    const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=pageimages|extracts|pageprops&piprop=thumbnail&pithumbsize=500'
+      + '&ppprop=wikibase_item&exintro=1&explaintext=1&exsentences=5&redirects=1&format=json&formatversion=2&origin=*'
       + (exact
         ? '&titles=' + encodeURIComponent(d.q.slice(1))
         : '&generator=search&gsrnamespace=0&gsrlimit=1&gsrsearch=' + encodeURIComponent(d.q || `${d.n} ${d.f} ${d.p}`));
@@ -111,7 +122,12 @@
         // page exacte introuvable : on retente par une recherche sur le nom
         return exact ? fetchPhoto({ ...d, q: d.q.slice(1) }) : null;
       }
-      return { src: pg.thumbnail ? pg.thumbnail.source : 0, title: pg.title, extract: pg.extract || '' };
+      return {
+        src: pg.thumbnail ? pg.thumbnail.source : 0,
+        title: pg.title,
+        extract: pg.extract || '',
+        qid: (pg.pageprops && pg.pageprops.wikibase_item) || ''
+      };
     } catch (e) {
       return undefined;
     } finally {
@@ -124,11 +140,11 @@
     let p;
     const c = imgStore[d.n];
     if (c !== undefined) {
-      p = Promise.resolve(c ? { src: c[0], title: c[1], extract: c[2] || '' } : null);
+      p = Promise.resolve(c ? { src: c[0], title: c[1], extract: c[2] || '', qid: c[3] || '' } : null);
     } else {
       p = fetchPhoto(d).then((r) => {
         if (r === undefined) { imgMem.delete(d.n); return null; } // erreur : pas de cache
-        imgStore[d.n] = r ? [r.src, r.title, r.extract] : 0;
+        imgStore[d.n] = r ? [r.src, r.title, r.extract, r.qid] : 0;
         try { localStorage.setItem(IMG_KEY, JSON.stringify(imgStore)); } catch (e) { /* ignoré */ }
         return r;
       });
@@ -237,7 +253,7 @@
       const pos = (b.posLabel && b.posLabel.value) || 'Dirigeant';
       const title = decodeURIComponent(b.art.value.split('/').pop()).replace(/_/g, ' ');
       out.push({ n: name, p: country, f: pos.charAt(0).toUpperCase() + pos.slice(1), t,
-        y: y1 === null ? 0 : y1, k: 'c', wiki: true, q: '=' + title });
+        y: y1 === null ? 0 : y1, y2, qid: id, k: 'c', wiki: true, q: '=' + title });
     });
     return out;
   }
@@ -352,9 +368,9 @@
   // ============================================================
   const initials = (name) => name.replace(/\(.*?\)/g, '').split(/[\s-]+/)
     .filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join('') || name[0];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-  // Garde les phrases qui suivent la définition (« X est un homme d'État… ») :
-  // elles racontent en général un fait marquant ou ce qu'il a fait.
+  // Repli : garde les phrases qui suivent la définition (« X est un homme d'État… »).
   function keyFacts(text) {
     if (!text) return '';
     const raw = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ«"])/);
@@ -369,17 +385,112 @@
     return out;
   }
 
-  // Un fait au hasard tiré du corps de l'article (pas de l'intro), gardé en mémoire
-  const factMem = new Map(); // titre de page -> Promise<texte ou ''>
+  // ------------------------------------------------------------
+  // FAITS : on récolte des candidats de plusieurs sources, chacun avec un poids,
+  // et on garde le plus marquant (un peu de hasard pour varier).
+  // ------------------------------------------------------------
 
-  async function fetchFact(title) {
+  // --- Source 1 : Wikidata (comparable à Macron) ---
+  const personQuery = (qid) => `SELECT ?birth ?death ?bplaceLabel ?dplaceLabel ?causeLabel ?mannerLabel ?endLabel ?kids WHERE {
+    VALUES ?p { wd:${qid} }
+    OPTIONAL { ?p wdt:P569 ?birth } OPTIONAL { ?p wdt:P570 ?death }
+    OPTIONAL { ?p wdt:P19 ?bplace } OPTIONAL { ?p wdt:P20 ?dplace }
+    OPTIONAL { ?p wdt:P509 ?cause } OPTIONAL { ?p wdt:P1196 ?manner }
+    OPTIONAL { ?p wdt:P1971 ?kids }
+    OPTIONAL { ?p p:P39 ?st . ?st pq:P1534 ?end }
+    ${LABELS} } LIMIT 20`;
+
+  // Durée au pouvoir en années (ou null si on ne sait pas)
+  function termLen(d) {
+    if (!d.y) return null;
+    let end = d.y2;
+    if (end === undefined || end === null) {
+      if (d.t && /^depuis/i.test(d.t)) end = THIS_YEAR;
+      else {
+        const m = !/av\./i.test(d.t || '') && /(\d{3,4})\D+(\d{3,4})/.exec(d.t || '');
+        end = m ? +m[2] : null;
+      }
+    }
+    if (end === null || end < d.y) return null;
+    return end - d.y;
+  }
+
+  async function wikidataFacts(d, qid) {
+    const out = [];
+    const add = (w, t) => out.push({ w, t });
+
+    // Durée au pouvoir : pas besoin de Wikidata
+    const len = termLen(d);
+    const macLen = THIS_YEAR - MACRON.y;
+    if (len !== null) {
+      if (len >= 25) add(8, `${len} ans au pouvoir (Macron : ${macLen} ans).`);
+      else if (len <= 1) add(6, `Moins de 2 ans au pouvoir (Macron : ${macLen} ans).`);
+      else add(2, `${len} ans au pouvoir (Macron : ${macLen} ans).`);
+    }
+
+    if (!qid || !/^Q\d+$/.test(qid)) return out;
+    const rows = await sparql(personQuery(qid));
+    if (!rows || !rows.length) return out;
+
+    const vals = (k) => [...new Set(rows.map((b) => b[k] && b[k].value).filter(Boolean))]
+      .filter((v) => !/^Q\d+$/.test(v) && !/^https?:/.test(v));
+    const first = (k) => { const b = rows.find((r) => r[k]); return b ? b[k] : null; };
+
+    const birthY = yearOf(first('birth')), deathY = yearOf(first('death'));
+    const bplace = vals('bplaceLabel')[0], dplace = vals('dplaceLabel')[0];
+    const manner = vals('mannerLabel')[0], cause = vals('causeLabel')[0], end = vals('endLabel')[0];
+    const kids = parseInt((first('kids') || {}).value, 10);
+    const deathAge = birthY !== null && deathY !== null ? deathY - birthY : null;
+    const natural = /naturel|natural|vieillesse/i;
+
+    // Âge d'arrivée au pouvoir
+    if (birthY !== null && d.y) {
+      const a = d.y - birthY;
+      if (a >= 12 && a <= 95) {
+        const w = a <= 30 || a >= 70 ? 8 : 2;
+        add(w, `Arrivé au pouvoir à ${a} ans (Macron : ${MACRON_AGE} ans).`);
+      }
+    }
+
+    // Fin de règne
+    if (end && !/^(fin du mandat|expiration|end of term)/i.test(end)) {
+      if (/décès|mort|death/i.test(end)) add(4, 'Mort au pouvoir.');
+      else add(/démission|resignation/i.test(end) ? 5 : 9, `Fin de règne : ${end}.`);
+    }
+
+    // Mort
+    const age = deathAge !== null && deathAge >= 0 && deathAge < 120 ? `, à ${deathAge} ans` : '';
+    if (manner && !natural.test(manner)) {
+      add(10, `Fin tragique : ${manner}${dplace ? ' (' + dplace + ')' : ''}${age}.`);
+    } else if (cause) {
+      add(5, `Cause du décès : ${cause}${dplace ? ' (' + dplace + ')' : ''}${age}.`);
+    }
+
+    // Famille et naissance
+    if (!isNaN(kids) && kids >= 6) add(7, `${kids} enfants.`);
+    if (bplace) add(1, `Né à ${bplace}.`);
+
+    return out;
+  }
+
+  // --- Source 2 : Wikipédia, la phrase la plus marquante de l'article ---
+  const MOTS_FORTS = [
+    /assassin|empoisonn|exécut|guillotin|pendu|décapit/i,
+    /renvers|coup d['’]État|destitu|déposé|exil|abdiqu|emprisonn|arrêté/i,
+    /guerre|bataille|conquiert|conquête|envahit|invasion|massacre|génocide|victoire|défaite|capitul/i,
+    /révolution|indépendance|proclam|fonde|abolit|réforme|instaure|dictat/i,
+    /scandale|corrompu|condamné|procès|attentat|survit|tentative/i
+  ];
+  const MOTS_FADES = /épouse|se marie|mariage|enfants|fils de|fille de|naît|né le|baptis|inhum/i;
+
+  async function wikipediaFact(title) {
     const url = 'https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain'
       + '&redirects=1&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
       const r = await fetch(url, { signal: ctrl.signal });
-      if (!r.ok) return '';
+      if (!r.ok) return null;
       const j = await r.json();
       const pg = j.query && j.query.pages && j.query.pages[0];
       const text = (pg && pg.extract) || '';
@@ -390,10 +501,42 @@
           if (x.length >= 60 && x.length <= 300) sentences.push(x);
         });
       });
-      if (!sentences.length) return '';
-      const dated = sentences.filter((x) => /\b\d{3,4}\b/.test(x)); // on préfère un fait daté
-      const pool = dated.length ? dated : sentences;
-      return pool[Math.floor(Math.random() * pool.length)];
+      if (!sentences.length) return null;
+      let best = null, bestScore = -1;
+      sentences.forEach((x) => {
+        let s = MOTS_FORTS.reduce((acc, re) => acc + (re.test(x) ? 3 : 0), 0);
+        if (s && /\b\d{3,4}\b/.test(x)) s += 1;   // un fait daté est plus parlant
+        if (MOTS_FADES.test(x)) s -= 2;
+        s += Math.random() * 0.9;                 // départage les ex æquo
+        if (s > bestScore) { bestScore = s; best = x; }
+      });
+      return { w: Math.max(0, Math.min(9, Math.floor(bestScore))), t: best };
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // --- Source 3 : Wikiquote, une citation (en bonus) ---
+  async function wikiquote(title) {
+    const url = 'https://fr.wikiquote.org/w/api.php?action=query&prop=extracts&explaintext=1'
+      + '&redirects=1&format=json&formatversion=2&origin=*&titles=' + encodeURIComponent(title);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) return '';
+      const j = await r.json();
+      const pg = j.query && j.query.pages && j.query.pages[0];
+      if (!pg || pg.missing || !pg.extract) return '';
+      const parts = pg.extract.split(/\n==/);
+      if (parts.length < 2) return '';                 // pas de section de citations
+      const lines = parts.slice(1).join('\n==').split('\n')
+        .map((l) => l.trim().replace(/^[«"“]\s*|\s*[»"”]$/g, ''))
+        .filter((l) => l.length >= 30 && l.length <= 220 && !l.startsWith('=')
+          && !/^(source|cité|in |dans |discours|extrait|voir|notes?|références?|liens?)\b/i.test(l));
+      return lines.length ? rand(lines) : '';
     } catch (e) {
       return '';
     } finally {
@@ -401,9 +544,24 @@
     }
   }
 
-  function randomFact(title) {
-    if (!factMem.has(title)) factMem.set(title, fetchFact(title));
-    return factMem.get(title);
+  // Assemble tout, une seule fois par dirigeant
+  const factMem = new Map(); // nom -> Promise<{ text, quote }>
+
+  function getFacts(d, found) {
+    if (factMem.has(d.n)) return factMem.get(d.n);
+    const safe = (p, fallback) => p.catch(() => fallback);
+    const p = Promise.all([
+      safe(wikidataFacts(d, d.qid || found.qid), []),
+      safe(wikipediaFact(found.title), null),
+      safe(wikiquote(found.title), '')
+    ]).then(([wd, wp, quote]) => {
+      const cands = wd.slice();
+      if (wp && wp.t) cands.push({ w: wp.w, t: wp.t });
+      cands.sort((a, b) => (b.w + Math.random() * 2) - (a.w + Math.random() * 2));
+      return { text: cands.length ? cands[0].t : '', quote };
+    });
+    factMem.set(d.n, p);
+    return p;
   }
 
   function cardEl(d, side, keys) {
@@ -443,7 +601,16 @@
     getPhoto(d).then((found) => {
       if (!found || !c.isConnected) return;
       if (!d.macron) {
-        randomFact(found.title).then((f) => { if (c.isConnected) an.textContent = f || keyFacts(found.extract); });
+        getFacts(d, found).then((f) => {
+          if (!c.isConnected) return;
+          an.textContent = f.text || keyFacts(found.extract);
+          if (f.quote) {
+            const q = document.createElement('div');
+            q.textContent = `« ${f.quote} »`;
+            q.style.cssText = 'margin-top:.6em;font-style:italic;opacity:.85';
+            an.appendChild(q);
+          }
+        });
       }
       const a = document.createElement('a');
       a.href = 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(found.title.replace(/ /g, '_'));
