@@ -25,8 +25,8 @@
    Chaque carte affiche UN élément : un fait OU une citation (au hasard).
    - Wikipédia (prioritaire) : la phrase de l'article qui parle de la personne et
      contient le plus de mots forts (guerre, assassiné, exil, réforme…). Voir MOTS_FORTS.
-   - Wikiquote : une citation, via le lien exact donné par Wikidata. Choisie une fois
-     sur deux quand elle existe, toujours si le fait Wikipédia est faible.
+   - Wikiquote : une citation, via le lien exact donné par Wikidata. Affichée dès
+     qu'elle existe (seules les lignes après le premier titre de section comptent).
    - Wikidata (repli, seulement si besoin) : fin de règne (mort en fonction, renversé,
      abdication, exil…), mort, cause et lieu du décès, enfants, lieu de naissance.
    Les faits sont préchargés en même temps que les photos : la carte les trouve prêts.
@@ -547,11 +547,17 @@
       const j = await r.json();
       const pg = j.query && j.query.pages && j.query.pages[0];
       if (!pg || pg.missing || !pg.extract) return '';
-      const lines = pg.extract.split('\n')
+      const all = pg.extract.split('\n');
+      // Les vraies citations sont après le premier titre de section (== Citations ==)
+      const start = all.findIndex((l) => l.trim().startsWith('='));
+      if (start < 0) return '';
+      const lines = all.slice(start + 1)
         .map((l) => l.trim().replace(/^[«"“]\s*|\s*[»"”]$/g, ''))
         .filter((l) => l.length >= 30 && l.length <= 220 && !l.startsWith('=')
           && !/^(source|cité|in |dans |discours|extrait|voir|notes?|références?|liens?|sur\b)/i.test(l)
-          && !/\b(wikipédia|wikiquote|ISBN|p\.\s*\d+)/i.test(l));
+          && !/\b(wikipédia|wikiquote|ISBN|p\.\s*\d+)/i.test(l)
+          && !/\([^)]*\b\d{4}\b[^)]*\)/.test(l)   // écarte les lignes biographiques ou sourcées avec des dates
+          && !/\b(est|était|fut) (un|une|le|la|l['’])/i.test(l.slice(0, 80))); // écarte les définitions
       return lines.length ? rand(lines) : '';
     } catch (e) {
       return '';
@@ -571,7 +577,7 @@
       wikiquote(qid).catch(() => '')
     ]).then(async ([wp, quote]) => {
       const strong = wp && wp.t && wp.w >= 3;
-      // Citation : une fois sur deux si elle existe, toujours si le fait Wikipédia est faible
+      // Citation : affichée dès qu'elle existe (sinon fait Wikipédia, sinon Wikidata)
       if (quote) return { text: '', quote };
       if (strong) return { text: wp.t, quote: '' };
       // Repli Wikidata, seulement si nécessaire (évite une requête SPARQL de plus)
