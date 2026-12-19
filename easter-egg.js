@@ -1,14 +1,8 @@
 /* ================================================================
    EASTER EGG : le grand montage  (↑ ↑ ↓ ↓ ← → ← →)
    ================================================================
-   Fichier autonome : à charger dans index.html avec easter-egg.css.
-   Il écoute lui-même le code Konami (script.js n'a plus rien à gérer).
-
-   - Les photos viennent de Wikipédia / Wikimedia Commons.
-   - La musique est une vidéo YouTube cachée (on n'entend que le son).
-   - Le montage s'arrête tout seul à la fin de la musique (Échap ou ✕ aussi).
-   - Les photos ne sont jamais coupées et ne se chevauchent pas entre elles : chaque
-     photo a son emplacement. Le texte, lui, peut passer par-dessus les photos.
+   Version « max » : courbe d'intensité, styles de session,
+   effets variés, durées dynamiques, climax et final.
    ================================================================ */
 
 (() => {
@@ -16,11 +10,11 @@
 
   const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright'];
   let konamiPos = 0;
-  let egg = null;        // { el, timer, player } quand le montage est ouvert
-  let eggPhotos = null;  // liste des photos, chargée une seule fois
-  const MUSIC_ID = '3YxaaGgTQYM'; // Evanescence - Bring Me to Life
+  let egg = null;
+  let eggPhotos = null;
+  const MUSIC_ID = '3YxaaGgTQYM';
   const BAD_FILE = /logo|signature|flag|drapeau|blason|armoiries|map|carte|sceau|icon|symbol|coat of arms|commons-|\.svg/i;
-  const RESERVE = 0;     // % de l'écran réservé au texte : 0 = le texte se met par-dessus les photos
+  const RESERVE = 0;
 
   const rand = (a) => a[Math.floor(Math.random() * a.length)];
   const shuffle = (a) => {
@@ -30,6 +24,7 @@
     }
     return a;
   };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const EGG_TITLE = '✦ MACRON BFF ✦';
   const PHRASES = [
@@ -157,18 +152,63 @@
   ];
   const TINTS = ['#ff3d81', '#3d7bff', '#9b3dff', '#ffb83d', '#22e6c4', '#ff5a36'];
   const TEXT_COLORS = ['#ffffff', '#ffeb3b', '#ff80ab', '#80d8ff', '#b9f6ca'];
-  const TEXT_FX = ['pop', 'slide', 'shake', 'rainbow', 'zoom', 'bounce', 'glitch', 'flip'];
+  const TEXT_FX = ['pop', 'slide', 'shake', 'rainbow', 'zoom', 'bounce', 'glitch', 'flip', 'typewriter'];
   const TEXT_ST = ['', '', 'st-band', 'st-outline', 'st-wide', 'st-italic'];
   const PIC_FX = ['zoom', 'left', 'right', 'drop', 'spin', 'flip', 'up', 'bounce', 'blur', 'swing', 'skew'];
   const PIC_FRAMES = ['pf-white', 'pf-white', 'pf-polaroid', 'pf-neon', 'pf-none'];
   const PIC_FILTERS = ['grayscale(1) contrast(1.15)', 'sepia(.8)', 'saturate(1.8) contrast(1.15)', 'contrast(1.2) brightness(1.1) hue-rotate(-15deg)'];
-  const INS = ['fade', 'circle', 'wipel', 'wiped', 'zoom', 'flip'];      // entrées de scène
-  const OUTS = ['fade', 'zoom', 'left', 'right', 'blur', 'spin'];        // sorties de scène
+  const INS = ['fade', 'circle', 'wipel', 'wiped', 'zoom', 'flip', 'pageflip'];
+  const OUTS = ['fade', 'zoom', 'left', 'right', 'blur', 'spin', 'pageflip'];
   const SPARKS = ['★', '✦', '♥', '♪', '✧'];
-  const SCENE_TYPES = [['single', 24], ['multi', 40], ['full', 14], ['split', 10], ['burst', 8], ['text', 6]];
 
-  // Emplacements des photos (en % de la zone photo). Ils ne se chevauchent JAMAIS :
-  // chaque photo est ensuite réduite pour tenir entière dans son emplacement.
+  // Pondérations par défaut des types de scène
+  const BASE_TYPES = [['single', 24], ['multi', 38], ['full', 14], ['split', 10], ['burst', 8], ['text', 6], ['duo', 6]];
+
+  // Styles de session : chaque style pondère les effets
+  const STYLES = {
+    epic: {
+      types: [['single', 14], ['multi', 30], ['full', 22], ['split', 10], ['burst', 18], ['text', 6], ['duo', 4]],
+      picFx: ['zoom', 'drop', 'spin', 'flip', 'up', 'bounce'],
+      textFx: ['pop', 'zoom', 'bounce', 'flip', 'slide'],
+      frames: ['pf-white', 'pf-neon', 'pf-white'],
+      dur: [2200, 3600],
+      deco: ['leak', 'scan', 'none']
+    },
+    vhs: {
+      types: [['single', 20], ['multi', 34], ['full', 10], ['split', 14], ['burst', 12], ['text', 8], ['duo', 6]],
+      picFx: ['blur', 'skew', 'swing', 'drop', 'left', 'right'],
+      textFx: ['glitch', 'shake', 'slide', 'pop'],
+      frames: ['pf-none', 'pf-white'],
+      dur: [1800, 3000],
+      deco: ['scan', 'scan', 'none']
+    },
+    polaroid: {
+      types: [['single', 30], ['multi', 40], ['full', 6], ['split', 6], ['burst', 4], ['text', 6], ['duo', 12]],
+      picFx: ['swing', 'drop', 'bounce', 'zoom', 'right'],
+      textFx: ['pop', 'typewriter', 'slide'],
+      frames: ['pf-polaroid', 'pf-polaroid', 'pf-white'],
+      dur: [2600, 4200],
+      deco: ['leak', 'none', 'none']
+    },
+    club: {
+      types: [['single', 12], ['multi', 28], ['full', 14], ['split', 16], ['burst', 18], ['text', 8], ['duo', 6]],
+      picFx: ['spin', 'flip', 'zoom', 'left', 'right', 'skew'],
+      textFx: ['rainbow', 'glitch', 'bounce', 'zoom', 'pop'],
+      frames: ['pf-neon', 'pf-neon', 'pf-none'],
+      dur: [1800, 3000],
+      deco: ['leak', 'scan', 'none']
+    },
+    random: {
+      types: BASE_TYPES,
+      picFx: PIC_FX,
+      textFx: TEXT_FX,
+      frames: PIC_FRAMES,
+      dur: [2400, 3800],
+      deco: ['leak', 'scan', 'none', 'none']
+    }
+  };
+
+  // Emplacements des photos (inchangés, ne se chevauchent jamais)
   const LAYOUTS = {
     land: {
       1: [[{ l: 6, t: 6, w: 88, h: 88, r: 0 }]],
@@ -190,9 +230,8 @@
   };
 
   // ============================================================
-  // PHOTOS (Wikipédia / Commons)
+  // PHOTOS
   // ============================================================
-  // Toutes les photos qu'on peut trouver : article Wikipédia, catégorie Commons, et recherches Commons
   async function fetchMacronPhotos() {
     if (eggPhotos) return eggPhotos;
     const api = (host, extra) => `https://${host}/w/api.php?action=query&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1280`
@@ -212,7 +251,7 @@
       ((r.value.query && r.value.query.pages) || []).forEach((pg) => {
         const ii = pg.imageinfo && pg.imageinfo[0];
         if (!ii || ii.mime !== 'image/jpeg' || BAD_FILE.test(pg.title)) return;
-        if (!urls[idx].sure && !/macron/i.test(pg.title)) return; // les recherches : il faut « Macron » dans le nom
+        if (!urls[idx].sure && !/macron/i.test(pg.title)) return;
         if (ii.width < 500 || ii.height < 400) return;
         const src = ii.thumburl || (ii.width <= 2500 ? ii.url : null);
         if (src) found.add(src);
@@ -222,7 +261,6 @@
     return eggPhotos;
   }
 
-  // Repli si rien n'a été trouvé : la photo principale de l'article
   async function fallbackPhotos() {
     try {
       const r = await fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/Emmanuel_Macron');
@@ -233,7 +271,6 @@
     }
   }
 
-  // Pioche sans répétition : on épuise tout le paquet avant de le rebattre
   function makeDeck(list) {
     let deck = [], last = null;
     return () => {
@@ -255,7 +292,7 @@
   });
 
   // ============================================================
-  // MUSIQUE (API YouTube : permet de savoir quand la musique est finie)
+  // MUSIQUE
   // ============================================================
   let ytLoading = null;
   function loadYT() {
@@ -274,16 +311,30 @@
 
   async function startMusic(me, holder) {
     const YT = await loadYT();
-    if (!YT || egg !== me) return; // API indisponible (le montage tourne sans arrêt auto) ou déjà fermé
+    if (!YT || egg !== me) return;
     const target = document.createElement('div');
     holder.appendChild(target);
     me.player = new YT.Player(target, {
       width: '2', height: '2', videoId: MUSIC_ID,
       playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1 },
       events: {
-        onReady: (e) => { try { e.target.playVideo(); } catch (err) { /* ignoré */ } },
-        // Musique terminée : le montage se ferme tout seul
-        onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) setTimeout(() => { if (egg === me) closeEgg(true); }, 0); }
+        onReady: (e) => {
+          try { e.target.playVideo(); } catch (err) { /* ignoré */ }
+          // Durée connue : on la transmet à la boucle d'intensité
+          try {
+            const d = e.target.getDuration();
+            if (d && d > 10 && egg === me) me.totalMs = d * 1000;
+          } catch (err) { /* ignoré */ }
+        },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING && egg === me) {
+            try {
+              const d = e.target.getDuration();
+              if (d && d > 10 && !me.totalMs) me.totalMs = d * 1000;
+            } catch (err) { /* ignoré */ }
+          }
+          if (e.data === YT.PlayerState.ENDED) setTimeout(() => { if (egg === me) closeEgg(true); }, 0);
+        }
       }
     });
   }
@@ -304,7 +355,6 @@
     return table[0][0];
   };
 
-  // Boîte qui montre la photo ENTIÈRE (contain), éventuellement sur un fond flou de la même photo
   function fitBox(cls, src, blur) {
     const box = mkDiv(cls + (blur ? ' has-blur' : ''));
     box.style.setProperty('--img', `url("${src}")`);
@@ -314,52 +364,61 @@
     return box;
   }
 
-  // Photos encadrées (blanc, polaroïd, néon, sans cadre), chacune entière dans son emplacement
-  function addFramed(area, areaH, pics, cells) {
-    const frame = rand(PIC_FRAMES);
+  // style = { picFx, frames, textFx } de la session
+  function addFramed(area, areaH, pics, cells, style, intensity) {
+    const frame = rand(style.frames);
     const neon = rand(TINTS);
     pics.forEach((im, i) => {
       const c = cells[i];
       const cell = mkDiv('egg-cell');
       cell.style.cssText = `left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;
-      // marge pour le cadre, la légère rotation et le petit zoom d'animation
       const cw = (innerWidth * c.w / 100 - 24) * 0.9;
       const ch = (areaH * c.h / 100 - 40) * 0.9;
       const k = Math.min(cw / im.naturalWidth, ch / im.naturalHeight, 1.6);
       const pic = document.createElement('img');
       pic.src = im.src; pic.alt = 'Emmanuel Macron';
-      pic.className = `egg-pic fx-${rand(PIC_FX)} ${frame}`;
+      pic.className = `egg-pic fx-${rand(style.picFx)} ${frame}`;
       pic.style.width = Math.max(40, Math.round(im.naturalWidth * k)) + 'px';
       pic.style.setProperty('--r', (c.r + (Math.random() * 2 - 1)).toFixed(1) + 'deg');
       pic.style.setProperty('--neon', neon);
-      pic.style.animationDelay = (i * 0.18) + 's';
-      if (Math.random() < 0.25) pic.style.filter = rand(PIC_FILTERS);
+      // au climax, les animations sont un peu plus rapides et décalées
+      pic.style.animationDelay = (i * (0.18 - 0.08 * intensity)) + 's';
+      if (Math.random() < 0.25 + 0.25 * intensity) pic.style.filter = rand(PIC_FILTERS);
       cell.appendChild(pic);
       area.appendChild(cell);
     });
   }
 
-  function buildText(phrase, big, pos) {
+  function buildText(phrase, big, pos, style, intensity) {
     const st = rand(TEXT_ST);
-    const t = mkDiv(`egg-text pos-${pos} tx-${rand(TEXT_FX)} ${st}${big ? ' big' : ''}`);
+    const fx = rand(style.textFx);
+    const t = mkDiv(`egg-text pos-${pos} tx-${fx} ${st}${big ? ' big' : ''}`);
     t.textContent = phrase;
     t.style.fontFamily = rand(FONTS);
     t.style.color = rand(TEXT_COLORS);
     if (st === 'st-band') t.style.background = rand(TINTS);
-    t.style.setProperty('--tr', (Math.random() * 6 - 3).toFixed(1) + 'deg');
+    t.style.setProperty('--tr', (Math.random() * (4 + 4 * intensity) - (2 + 2 * intensity)).toFixed(1) + 'deg');
+    // au climax, certains textes « tapent » plus vite
+    if (fx === 'typewriter') t.style.animationDuration = (0.7 - 0.3 * intensity).toFixed(2) + 's, .6s';
     return t;
   }
 
-  // Une « scène » : fond + photos + décor + phrase. Renvoie { el, ms } (ms = durée avant la suivante)
-  function buildScene(type, pics, phrase) {
+  // intensity ∈ [0,1] : courbe d'intensité (0 = calme, 1 = climax)
+  function buildScene(type, pics, phrase, style, intensity, phase) {
     const port = innerHeight > innerWidth;
     const o = port ? 'port' : 'land';
-    const sc = mkDiv('egg-scene' + (Math.random() < 0.2 ? ' quake' : ''));
-    let ms = 2800 + Math.random() * 1400;
+    const sc = mkDiv('egg-scene' + (Math.random() < 0.1 + 0.35 * intensity ? ' quake' : ''));
+    let ms = 0;
+
+    // Durée : alternance court/long, plus courte au climax
+    const [dmin, dmax] = style.dur;
+    const base = dmin + Math.random() * (dmax - dmin);
+    const short = Math.random() < 0.3 + 0.3 * intensity;
+    ms = short ? base * 0.55 : base * (1.05 - 0.15 * intensity);
 
     const big = type === 'text';
     const pos = big ? 'mid' : rand(['top', 'bottom', 'bottom', 'mid', 'diag']);
-    const reserve = phrase && !big ? RESERVE : 0;      // (0 : le texte passe par-dessus les photos)
+    const reserve = phrase && !big ? RESERVE : 0;
     const area = mkDiv('egg-area');
     area.style.top = pos === 'top' ? reserve + '%' : '0';
     area.style.bottom = pos === 'bottom' ? reserve + '%' : '0';
@@ -372,9 +431,24 @@
     tint.style.background = `linear-gradient(${Math.floor(Math.random() * 360)}deg, ${rand(TINTS)}, ${rand(TINTS)})`;
     sc.append(bg, tint, area);
 
-    if (type === 'single') addFramed(area, areaH, pics, rand(LAYOUTS[o][1]));
-    else if (type === 'multi') addFramed(area, areaH, pics, rand(LAYOUTS[o][pics.length] || LAYOUTS[o][1]));
-    else if (type === 'full') {
+    if (type === 'single') addFramed(area, areaH, pics, rand(LAYOUTS[o][1]), style, intensity);
+    else if (type === 'multi') addFramed(area, areaH, pics, rand(LAYOUTS[o][pics.length] || LAYOUTS[o][1]), style, intensity);
+    else if (type === 'duo') {
+      // une grande photo + la même en petit polaroïd, façon souvenir
+      addFramed(area, areaH, [pics[0]], rand(LAYOUTS[o][1]), style, intensity);
+      if (pics[1]) {
+        const cell = mkDiv('egg-cell egg-duo');
+        cell.style.cssText = 'left:62%;top:62%;width:34%;height:36%';
+        const pic = document.createElement('img');
+        pic.src = pics[1].src; pic.alt = 'Emmanuel Macron';
+        pic.className = `egg-pic fx-${rand(style.picFx)} pf-polaroid`;
+        pic.style.width = '100%';
+        pic.style.setProperty('--r', (Math.random() * 8 - 4).toFixed(1) + 'deg');
+        pic.style.animationDelay = '.25s';
+        cell.appendChild(pic);
+        area.appendChild(cell);
+      }
+    } else if (type === 'full') {
       const f = fitBox('egg-full', pics[0].src, false);
       f.style.transformOrigin = rand(['20% 20%', '80% 30%', '50% 85%', 'center']);
       area.appendChild(f);
@@ -383,31 +457,61 @@
       pics.forEach((im, i) => {
         const d = fitBox('egg-strip', im.src, true);
         d.style.setProperty(port ? '--sy' : '--sx', i % 2 ? '100%' : '-100%');
-        d.style.animationDelay = (i * 0.12) + 's';
+        d.style.animationDelay = (i * (0.12 - 0.05 * intensity)) + 's';
         s.appendChild(d);
       });
       area.appendChild(s);
     } else if (type === 'burst') {
       pics.forEach((im, i) => {
         const b = fitBox('egg-blip', im.src, true);
-        b.style.animationDelay = (i * 0.35) + 's';
+        b.style.animationDelay = (i * (0.35 - 0.15 * intensity)) + 's';
         area.appendChild(b);
       });
-      ms = pics.length * 350 + 900;
-    } else if (type === 'text') ms = 2300;
+      ms = pics.length * (350 - 120 * intensity) + 700;
+    } else if (type === 'text') ms = 2000 - 500 * intensity;
 
-    // Décor au hasard (léger, ne cache pas les photos) : fuite de lumière, lignes VHS
-    shuffle(['leak', 'scan', 'none', 'none']).slice(0, Math.random() < 0.5 ? 1 : 2).forEach((d) => {
-      if (d === 'none') return;
+    // Décor : plus présent au climax
+    const decoTable = style.deco.map((d) => [d, d === 'none' ? Math.max(0.2, 1.6 - intensity) : 1 + intensity]);
+    const nDeco = Math.random() < 0.4 + 0.4 * intensity ? 2 : 1;
+    for (let i = 0; i < nDeco; i++) {
+      const d = wpick(decoTable);
+      if (d === 'none') continue;
       const x = mkDiv('egg-deco deco-' + d);
       x.style.setProperty('--lx', Math.floor(Math.random() * 100) + '%');
       x.style.setProperty('--ly', Math.floor(Math.random() * 100) + '%');
       sc.appendChild(x);
-    });
+    }
 
-    if (phrase) sc.appendChild(buildText(phrase, big, pos));
-    if (Math.random() < 0.45) sc.appendChild(mkDiv('egg-flash'));
-    return { el: sc, ms };
+    // Flash : de plus en plus fréquent vers le climax
+    if (Math.random() < 0.2 + 0.6 * intensity) sc.appendChild(mkDiv('egg-flash' + (intensity > 0.75 ? ' flash-hard' : '')));
+
+    // Pluie d'étoiles/cœurs au climax
+    if (intensity > 0.6 && Math.random() < 0.5) {
+      const rain = mkDiv('egg-rain');
+      const n = 6 + Math.floor(intensity * 8);
+      for (let i = 0; i < n; i++) {
+        const sp = document.createElement('span');
+        sp.textContent = rand(SPARKS);
+        sp.style.left = (Math.random() * 100) + '%';
+        sp.style.animationDelay = (Math.random() * 0.6) + 's';
+        sp.style.fontSize = (0.8 + Math.random() * 1.4).toFixed(2) + 'rem';
+        rain.appendChild(sp);
+      }
+      sc.appendChild(rain);
+    }
+
+    // Secousse renforcée au climax
+    if (intensity > 0.8 && Math.random() < 0.4) sc.classList.add('quake-hard');
+
+    // Coloration cyclique de la scène au climax
+    if (intensity > 0.7 && Math.random() < 0.35) sc.classList.add('colorcycle');
+
+    if (phrase) sc.appendChild(buildText(phrase, big, pos, style, intensity));
+
+    // Phase finale : fondu au blanc/rouge
+    if (phase === 'final') sc.classList.add('final-burn');
+
+    return { el: sc, ms: Math.max(900, ms) };
   }
 
   // ============================================================
@@ -419,7 +523,7 @@
     const stage = mkDiv('egg-stage');
 
     const sparkles = mkDiv('egg-sparkles');
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 22; i++) {
       const s = document.createElement('span');
       s.textContent = rand(SPARKS);
       s.style.left = (Math.random() * 100) + '%';
@@ -438,7 +542,7 @@
     close.setAttribute('aria-label', 'Fermer le montage');
     close.addEventListener('click', () => closeEgg());
 
-    const holder = mkDiv('egg-music'); // le lecteur YouTube caché sera mis ici
+    const holder = mkDiv('egg-music');
 
     const bar = mkDiv('egg-bar');
     const hint = document.createElement('span'); hint.textContent = 'Échap pour fermer';
@@ -449,7 +553,7 @@
 
     el.append(stage, sparkles, vignette, mark, close, bar, holder);
     document.body.appendChild(el);
-    egg = { el, timer: 0, player: null };
+    egg = { el, timer: 0, player: null, totalMs: 0 };
     const me = egg;
     requestAnimationFrame(() => el.classList.add('open'));
     startMusic(me, holder);
@@ -461,22 +565,47 @@
       if (egg !== me || !list.length) return;
     }
 
+    // Style de session tiré une fois
+    const styleName = rand(['epic', 'vhs', 'polaroid', 'club', 'random', 'random']);
+    const style = STYLES[styleName];
+    el.dataset.style = styleName;
+
     const draw = makeDeck(list);
     const phrases = shuffle([...PHRASES]);
     let p = 0, first = true, prev = null, lastType = '', errors = 0;
+    const startAt = performance.now();
+
+    // Temps écoulé rapporté à la durée totale (estimée si inconnue)
+    const elapsed = () => {
+      const total = me.totalMs || 210000; // 3 min 30 par défaut
+      return clamp((performance.now() - startAt) / total, 0, 1);
+    };
 
     const next = async () => {
       if (egg !== me) return;
-      let type = first ? 'single' : wpick(SCENE_TYPES);
-      while (!first && type === lastType) type = wpick(SCENE_TYPES);
+      const t = elapsed();
+      const phase = t > 0.9 ? 'final' : t > 0.68 ? 'climax' : t < 0.15 ? 'intro' : 'body';
+      // intensité : montée progressive, pic au climax, léger repli au final
+      const intensity = phase === 'intro' ? 0.15 + t
+        : phase === 'climax' ? 0.9 + 0.1 * Math.random()
+        : phase === 'final' ? 0.7
+        : 0.35 + 0.45 * ((t - 0.15) / 0.53);
+
+      let type = first ? 'single' : wpick(style.types);
+      // au climax, on force plus de burst/flash ; au début, plus de single/text
+      if (phase === 'climax' && Math.random() < 0.5) type = rand(['burst', 'multi', 'full', 'split']);
+      if (phase === 'intro' && Math.random() < 0.6) type = rand(['single', 'text', 'duo']);
+      while (!first && type === lastType) type = wpick(style.types);
+
       const sizes = {
         single: 1, full: 1, text: 1,
-        multi: 2 + Math.floor(Math.random() * 3),   // 2 à 4 photos, chacune dans son emplacement
+        duo: 2,
+        multi: 2 + Math.floor(Math.random() * 3),
         split: 2 + Math.floor(Math.random() * 2),
         burst: 4 + Math.floor(Math.random() * 2)
       };
       const n = Math.min(sizes[type], list.length);
-      if (n < 2 && ['multi', 'split', 'burst'].includes(type)) type = 'single';
+      if (n < 2 && ['multi', 'split', 'burst', 'duo'].includes(type)) type = 'single';
 
       const pics = [];
       for (let round = 0; round < 4 && pics.length < n; round++) {
@@ -491,12 +620,15 @@
       }
       errors = 0;
 
-      const phrase = first ? EGG_TITLE
-        : (type === 'text' || Math.random() < 0.7 ? phrases[p++ % phrases.length] : '');
-      const { el: sc, ms } = buildScene(type, pics, phrase);
+      let phrase;
+      if (first) phrase = EGG_TITLE;
+      else if (phase === 'final') phrase = rand(['Merci d’avoir regardé ♥', 'À bientôt pour la partie 2', 'Merci à tous', 'Générique de fin', 'Fin de la partie 1']);
+      else phrase = (type === 'text' || Math.random() < 0.7 ? phrases[p++ % phrases.length] : '');
 
-      // Transition : la nouvelle scène arrive par-dessus, ou l'ancienne part et dévoile la nouvelle
-      if (prev && Math.random() < 0.45) {
+      const { el: sc, ms } = buildScene(type, pics, phrase, style, intensity, phase);
+
+      // Transition : plus de variété au climax
+      if (prev && Math.random() < 0.35 + 0.25 * intensity) {
         sc.classList.add('in-none');
         stage.insertBefore(sc, prev);
         prev.classList.add('out-' + rand(OUTS));
@@ -513,7 +645,6 @@
     next();
   }
 
-  // soft = true : fondu de sortie (fin de la musique)
   function closeEgg(soft) {
     if (!egg) return;
     const { el, timer, player } = egg;
@@ -524,15 +655,13 @@
       el.classList.remove('open');
       setTimeout(() => el.remove(), 600);
     } else {
-      el.remove(); // retire aussi le lecteur, donc la musique s'arrête
+      el.remove();
     }
   }
 
   // ============================================================
-  // CODE KONAMI : ↑ ↑ ↓ ↓ ← → ← →
+  // CODE KONAMI
   // ============================================================
-  // Écouteur en phase de capture : tant que le montage est ouvert ou que la séquence
-  // est en cours, script.js ne reçoit pas les touches (donc rien n'est choisi ni passé).
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
