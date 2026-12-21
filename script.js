@@ -28,7 +28,7 @@
    - Wikiquote : une citation, via le lien exact donné par Wikidata. Affichée dès
      qu'elle existe (seules les lignes après le premier titre de section comptent).
    - Wikidata (repli, seulement si besoin) : fin de règne (mort en fonction, renversé,
-     abdication, exil…), mort, cause et lieu du décès, enfants, lieu de naissance.
+     abdication, exil…), mort, cause et lieu du décès, enfants.
    Les faits sont préchargés en même temps que les photos : la carte les trouve prêts.
 
    L'EASTER EGG (↑ ↑ ↓ ↓ ← → ← →) est dans easter-egg.js + easter-egg.css.
@@ -414,10 +414,10 @@
   // ------------------------------------------------------------
 
   // --- Source 1 : Wikidata (repli) ---
-  const personQuery = (qid) => `SELECT ?birth ?death ?bplaceLabel ?dplaceLabel ?causeLabel ?mannerLabel ?endLabel ?kids WHERE {
+  const personQuery = (qid) => `SELECT ?birth ?death ?dplaceLabel ?causeLabel ?mannerLabel ?endLabel ?kids WHERE {
     VALUES ?p { wd:${qid} }
     OPTIONAL { ?p wdt:P569 ?birth } OPTIONAL { ?p wdt:P570 ?death }
-    OPTIONAL { ?p wdt:P19 ?bplace } OPTIONAL { ?p wdt:P20 ?dplace }
+    OPTIONAL { ?p wdt:P20 ?dplace }
     OPTIONAL { ?p wdt:P509 ?cause } OPTIONAL { ?p wdt:P1196 ?manner }
     OPTIONAL { ?p wdt:P1971 ?kids }
     OPTIONAL { ?p p:P39 ?st . ?st pq:P1534 ?end }
@@ -437,7 +437,7 @@
     const first = (k) => { const b = rows.find((r) => r[k]); return b ? b[k] : null; };
 
     const birthY = yearOf(first('birth')), deathY = yearOf(first('death'));
-    const bplace = vals('bplaceLabel')[0], dplace = vals('dplaceLabel')[0];
+    const dplace = vals('dplaceLabel')[0];
     const manner = vals('mannerLabel')[0], cause = vals('causeLabel')[0], end = vals('endLabel')[0];
     const kids = parseInt((first('kids') || {}).value, 10);
     const deathAge = birthY !== null && deathY !== null ? deathY - birthY : null;
@@ -457,9 +457,8 @@
       add(5, `Cause du décès : ${cause}${dplace ? ' (' + dplace + ')' : ''}${age}.`);
     }
 
-    // Famille et naissance
+    // Famille
     if (!isNaN(kids) && kids >= 6) add(7, `${kids} enfants.`);
-    if (bplace) add(0, `Né à ${bplace}.`);
 
     return out;
   }
