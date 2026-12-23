@@ -128,7 +128,7 @@
   const note = (x) => INTERET.reduce((n, [pts, re]) => n + (re.test(x) ? pts : 0), 0);
   const meilleur = (l) => l.filter((x) => x.length >= 40 && x.length <= 300 && note(x) > 0)
     .sort((a, b) => note(b) - note(a))[0];
-  const court = (x) => (x.length <= 170 ? x : x.slice(0, 165).replace(/[\s,;:]+\S*$/, '') + '…');
+  const court = (x) => x;
 
   function getFacts(d, found) {
     if (factMem.has(d.n)) return factMem.get(d.n);
